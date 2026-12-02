@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "name": "customer-support-mesh",
+  "description": "Optional Customer Support starter blueprint (ticket triage, policy QA, SLA escalation).",
+  "runtime": {
+    "tier1": {
+      "mode": "mock",
+      "model": "slm-3b-local",
+      "temperature": 0.1,
+      "maxTokens": 384,
+      "assumedLocalWatts": 22
+    },
+    "tier2": {
+      "mode": "mock",
+      "model": "orchestrator-14b-local",
+      "temperature": 0.1,
+      "maxTokens": 512,
+      "assumedLocalWatts": 38
+    }
+  },
+  "kb": {
+    "embedder": "hash-ngram",
+    "onnxModelId": "Xenova/multilingual-e5-small",
+    "maxChars": 650,
+    "overlapChars": 100,
+    "lexicalWeight": 1,
+    "vectorWeight": 1,
+    "rrfK": 60
+  },
+  "sectors": [
+    {
+      "id": "ticket-triage",
+      "role": "Classify support tickets into queue, urgency, and refund eligibility",
+      "systemPrompt": "Route support tickets accurately using grounded local policy docs.",
+      "triggers": ["ticket", "refund", "reembolso", "bug", "outage", "cancel"],
+      "kbSourcePrefix": "support/",
+      "outputSchema": {
+        "type": "object",
+        "required": ["queue", "priority", "confidence"],
+        "properties": {
+          "queue": { "type": "string" },
+          "priority": { "type": "string" },
+          "confidence": { "type": "number" }
+        }
+      },
+      "allowedTools": [],
+      "confidenceThreshold": 0.85,
+      "warmTtlMs": 60000,
+      "coldTtlMs": 900000
+    }
+  ],
+  "pipelines": [],
+  "mcpServers": [],
+  "security": {
+    "airGapped": true,
+    "redactSecretsInLogs": true,
+    "maxHops": 6,
+    "allowPrivateNetwork": false
+  }
+}

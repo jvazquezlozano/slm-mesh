@@ -31,3 +31,11 @@
   4. **Speculative Parallel Pre-Warming:** While Tier 0 parses headers/SQLite FTS5 (`~5–15 ms`), the router opens the winning sector's KV-snapshot and mini-KB in parallel.
   5. **Lazy MCP Activation with Burst TTL:** MCP child servers never spawn unless a `tool_call` is actually emitted, then remain warm for a short burst TTL (`~90 s`).
 - **Consequences:** Enables **System-Level Sparse Activation (Agentic MoE)** on ordinary 8–16 GB office hardware with sub-150ms practical wake latency and genuine `0 W / 0 MB` deep-idle footprint.
+
+## ADR-006 · Tier 0.5 Single-Pass Extraction (0% Digit Drift) & Zero-Hardcode Persistent Workspaces
+- **Status:** Accepted (Bolt 6 / `v0.2.0`)
+- **Context:** Generative autoregressive SLMs pay a "JSON Tax" (~130 serial token passes) and risk "Digit Drift" (mutating dosages, account numbers, RFCs, or currency figures) when re-typing fields from text. Meanwhile, hardcoded demo workspaces limit adoption across industries (Marketing, Support, DevOps, Healthcare, Finance).
+- **Decision:**
+  1. Introduce **Tier 0.5 Single-Pass Extraction** (`text[start..end]` exact pointer slicing via pluggable ONNX `INT8` GLiNER-style encoders or declarative pattern extractors) paired with auditable symbolic rules — guaranteeing `0%` substring mutation in milliseconds before waking a generative Tier 1 SLM.
+  2. Persist all runtime, KB, sector, pipeline, and MCP definitions in an atomic, disk-backed `mesh.json` + `.slm-mesh/*.sqlite` workspace managed by `WorkspaceManager`, keeping starter templates strictly optional and external (`templates/`).
+- **Consequences:** Enables domain-agnostic "PocketBase-style" local deployment across any industry while laying the foundation for **Neuro-Symbolic Graduation** (promoting verified repetitive Tier 1 decisions into auditable Tier 0.5 + Tier 0 symbolic rules).

@@ -4,7 +4,7 @@ import type { LoraExportRecord } from './types.ts';
 export interface StoredTraceInput {
   traceId: string;
   sectorId: string;
-  tier: 0 | 1 | 2;
+  tier: 0 | 0.5 | 1 | 2;
   systemPrompt: string;
   userPrompt: string;
   outputJson: Record<string, unknown>;

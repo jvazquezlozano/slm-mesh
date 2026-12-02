@@ -11,9 +11,11 @@ import {
   SqliteHybridKb,
   SqliteTraceStore,
   ToolFirewallDeniedError,
+  WorkspaceManager,
   runDoctor,
   type EmbeddingProvider,
   type KbEvalCase,
+  type WorkspaceConfig,
 } from '../../core/src/index.ts';
 import { startStudioServer } from '../../studio/src/index.ts';
 
@@ -93,23 +95,32 @@ async function cmdDoctor() {
   console.log('');
 }
 
-function cmdInit(targetDir: string) {
-  const meshFile = path.join(targetDir, 'mesh.yaml');
-  const agentDir = path.join(targetDir, 'agents', 'classifier');
-  const agentFile = path.join(agentDir, 'agent.yaml');
+async function cmdInit(targetDir: string, flags: Record<string, string | boolean>) {
+  const templateName = typeof flags.template === 'string' ? flags.template : 'blank';
+  const templatesDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../templates');
+  const templatePath = path.join(templatesDir, `${templateName}.json`);
 
-  fs.mkdirSync(agentDir, { recursive: true });
-  if (!fs.existsSync(meshFile)) {
-    fs.writeFileSync(meshFile, STARTER_MESH_YAML, 'utf8');
-    console.log(`Created ${meshFile}`);
-  } else {
-    console.log(`Skipped (exists): ${meshFile}`);
+  let initialCfg: WorkspaceConfig | undefined;
+  if (fs.existsSync(templatePath)) {
+    initialCfg = JSON.parse(fs.readFileSync(templatePath, 'utf8')) as WorkspaceConfig;
+    initialCfg.name = path.basename(targetDir) || initialCfg.name;
+  } else if (templateName !== 'blank') {
+    console.error(`Unknown template "${templateName}". Available: blank, marketing, support, devops`);
+    process.exitCode = 1;
+    return;
   }
-  if (!fs.existsSync(agentFile)) {
-    fs.writeFileSync(agentFile, STARTER_AGENT_YAML, 'utf8');
-    console.log(`Created ${agentFile}`);
-  } else {
-    console.log(`Skipped (exists): ${agentFile}`);
+
+  const ws = WorkspaceManager.open(targetDir, initialCfg);
+  try {
+    console.log(`\n=== slm-mesh init (Zero-Hardcode Persistent Workspace) ===`);
+    console.log(`Workspace Dir:  ${ws.rootDir}`);
+    console.log(`Config File:    ${ws.configPath}`);
+    console.log(`Template:       ${templateName}`);
+    console.log(`Sectors:        ${ws.getConfig().sectors.length}`);
+    console.log(`KB Database:    ${ws.kbDbPath}`);
+    console.log(`Traces DB:      ${ws.tracesDbPath}\n`);
+  } finally {
+    await ws.close();
   }
 }
 
@@ -578,7 +589,7 @@ const { positional, flags } = parseFlags(restArgs);
 if (cmd === 'doctor') {
   await cmdDoctor();
 } else if (cmd === 'init') {
-  cmdInit(path.resolve(positional[0] ?? '.'));
+  await cmdInit(path.resolve(positional[0] ?? '.'), flags);
 } else if (cmd === 'demo-runtime') {
   await cmdDemoRuntime();
 } else if (cmd === 'ingest') {

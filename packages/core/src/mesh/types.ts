@@ -1,5 +1,11 @@
 import type { InferenceTelemetry, JsonSchema } from '../runtime/types.ts';
 import type { KbSearchHit } from '../kb/types.ts';
+import type {
+  ExtractedSpan,
+  PatternEntitySpec,
+  SinglePassExtractor,
+  SymbolicRuleSpec,
+} from './tier05Extractor.ts';
 
 export type SectorSleepState = 'hot' | 'warm-sleep' | 'deep-cold';
 
@@ -28,6 +34,11 @@ export interface MicroAgentPack {
   triggers: Array<string | RegExp>;
   /** Optional Tier 0 deterministic rules checked BEFORE waking the SLM. */
   tier0Rules?: Tier0Rule[];
+  /** Optional Tier 0.5 single-pass pointer-slicing extractors (0% digit drift). */
+  tier05Extractor?: SinglePassExtractor;
+  tier05Patterns?: PatternEntitySpec[];
+  /** Graduated auditable symbolic rules evaluated over Tier 0.5 spans BEFORE waking Tier 1. */
+  symbolicRules?: SymbolicRuleSpec[];
   /** Optional sourcePrefix scoping this micro-agent's Mini-KB (least-privilege isolation). */
   kbSourcePrefix?: string;
   kbTopK?: number;
@@ -68,7 +79,7 @@ export interface DispatchInput {
 
 export interface RoutingDecision {
   traceId: string;
-  tier: 0 | 1 | 2;
+  tier: 0 | 0.5 | 1 | 2;
   sectorId: string;
   reason: string;
   wakeStateBefore: SectorSleepState | 'unwoken';
@@ -77,6 +88,7 @@ export interface RoutingDecision {
   confidence: number;
   schemaValid: boolean;
   output: Record<string, unknown>;
+  extractedSpans?: ExtractedSpan[];
   citations: string[];
   kbHits: KbSearchHit[];
   telemetry: InferenceTelemetry;

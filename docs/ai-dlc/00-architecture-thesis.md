@@ -104,4 +104,27 @@ A naive scale-to-zero implementation that reloads a 2 GB model per agent suffers
 
 ---
 
-*This thesis is the official Inception baseline of `slm-mesh`. Every ADR, Bolt, and benchmark is verified against these four principles.*
+## 6. Neuro-Symbolic Graduation: Why `slm-mesh` Gets Faster, Greener, and More Auditable Every Month
+
+In traditional cloud LLM architectures, the more your organization uses AI, the higher your latency exposure, token bills, and energy footprint climb. **`slm-mesh` inverts that curve through *Neuro-Symbolic Graduation*** — progressively moving verified operational patterns downward from expensive generative inference toward deterministic, auditable symbolic execution:
+
+![Neuro-Symbolic Graduation Curve](../assets/neuro-symbolic-graduation-curve.svg)
+
+1. **Day 1 — Local Exploration (`Tier 2` / `Tier 1`):** New corporate workflows run on a local `3B–E4B` micro-agent (escalating ambiguous cases to a compact `7B–14B` local orchestrator or NVMe-streamed MoE via `colibri`).
+2. **Week 2 — Offline Teacher Synthesis, Targeted Data Augmentation & 25 MB LoRA (`Tier 1`):** Every human correction generates both a proposed edit to the sector's guiding principles and targeted **data augmentation** (typos, noisy OCR, low-confidence boundary cases, and adversarial prompts) synthesized 100% air-gapped by the offline local teacher, distilled into a hot-swappable `15–40 MB` LoRA adapter gated by an A/B golden benchmark.
+3. **Month 1 — Zero-Mutation Pointer Slicing (`Tier 0.5`, `~22 ms` CPU):** Pure extraction tasks (amounts, tax IDs/RFCs, clinical dosages, SLA percentages, PII redaction) drop the ~130-step autoregressive *"JSON Tax"* entirely by running single-pass ONNX `INT8` encoders (e.g., GLiNER-RelEx) that slice exact `text[start..end]` character offsets with **`0%` digit drift**.
+4. **Month 2+ — Auditable Symbolic Rule Graduation (`Tier 0`, `<1 ms`, `0` LLM tokens):** Inspired by neuro-symbolic Inductive Logic Programming (*ANDRE*, `arXiv:2605.04193`), when approved traces show >99.5% logical consistency over Tier 0.5 extracted facts (e.g., `IF missing(rfc) OR sla_pct < 99.5 THEN reject_and_escalate`), `slm-mesh` proposes graduating that pattern into an explicit, regulator-auditable symbolic rule verified against the golden regression suite.
+
+---
+
+## 7. Scientific & Systems Engineering References
+
+- **Neuro-Symbolic Rule Extraction (ILP):** Sharifi, I., Wei, P., & Fallah, S. (2026). *ANDRE: An Attention-based Neuro-symbolic Differentiable Rule Extractor for Inductive Logic Programming.* [arXiv:2605.04193](https://arxiv.org/abs/2605.04193).
+- **Single-Pass `INT8` Zero-Mutation Extraction (GLiNER-RelEx):** iunera / Knowledgator (`ypipe/gliner-neuro-symbolic-extractor`, Apache-2.0) — ~22 ms single-pass CPU `INT8` ONNX pointer slicing (`text[start..end]`, 0% substring mutation). [Hugging Face](https://huggingface.co/ypipe/gliner-neuro-symbolic-extractor).
+- **Compact Tool-Calling Edge SLMs:** NVIDIA Research (2026). *Nemotron-3.5-Bolt-E4B-4GB* (~4B effective active parameters on Gemma 4 E4B, 4 GB `Q4_K_M`, 64K context, multi-turn tool calling). [NVIDIA Research](https://research.nvidia.com/labs/nemotron/Nemotron-3.5-Bolt-E4B-4GB/).
+- **Edge NPU/CPU `INT4` Compilation:** Intel OpenVINO Toolkit & `openvino.genai` — local `INT4`/`INT8` execution on Intel NPUs, iGPUs, and CPUs with OpenAI-compatible Model Server (OVMS). [GitHub](https://github.com/openvinotoolkit/openvino).
+- **Hierarchical NVMe Sparse MoE Local Engine:** `JustVugg/colibri` — local C hierarchical MoE inference streaming weights from NVMe SSD for offline Teacher synthesis & Tier 2 orchestration. [GitHub](https://github.com/JustVugg/colibri).
+
+---
+
+*This thesis is the official Inception baseline of `slm-mesh`. Every ADR, Bolt, and benchmark is verified against these principles.*

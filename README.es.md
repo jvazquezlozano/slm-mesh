@@ -66,6 +66,12 @@ flowchart LR
 
 ![Escalera de Transferencia de Conocimiento In-House y Portabilidad Edge](./docs/assets/knowledge-transfer-edge-pipeline.svg)
 
+### Graduación Neuro-Simbólica: Más Rápido y Más Verde Cada Mes
+
+A diferencia de las facturas cloud que solo suben, en `slm-mesh` los patrones verificados descienden progresivamente — de **Nivel 2** (`14B` / `colibri` Teacher offline y *data augmentation*) → **Nivel 1** (`3B–E4B` + LoRA `25 MB`) → **Nivel 0.5** (`~22 ms` ONNX `INT8` con *pointer slicing* y `0%` *digit drift*) → **Nivel 0** (reglas simbólicas auditables, `<1 ms`, `0` tokens LLM, inspirado en [ANDRE, arXiv:2605.04193](https://arxiv.org/abs/2605.04193)).
+
+![Curva de Graduación Neuro-Simbólica](./docs/assets/neuro-symbolic-graduation-curve.svg)
+
 Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](./docs/ai-dlc/03-transferencia-conocimiento-y-edge.md) · [English (`03-knowledge-transfer-and-edge.md`)](./docs/ai-dlc/03-knowledge-transfer-and-edge.md)
 
 ---
@@ -87,6 +93,10 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 - [x] **Bolt 3 · Balanceador Cognitivo, Sectores *Scale-to-Zero* de 3 Estados, Orquestador y Exportación LoRA JSONL** *(publicado)*
 - [x] **Bolt 4 · Cliente MCP Nativo (`stdio` + Streamable HTTP, *Lazy* TTL) y *Tool Firewall* RBAC de 5 Capas** *(publicado)*
 - [x] **Bolt 5 · Studio UI Local Dark-Mode (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) y Release `v0.1.0`** *(publicado)*
+- [x] **Bolt 6 · Workspace Persistente Sin Hardcode (`mesh.json`), Extractores (`.csv/.html/.pdf`), Indexación Resumible Ante Apagones (Barra 10–100% CPU + ETA) y Extracción Nivel 0.5** *(publicado — base `v0.2.0`)*
+- [ ] **Bolt 7 · API Headless de Producción (`slm-mesh serve` + Fachada OpenAI `/v1/chat/completions` + *TTL Reaper* en Background)**
+- [ ] **Bolt 8 · *In-House Training Lab* (Síntesis Teacher `colibri`, *Data Augmentation*, Cola HITL, Bundles LoRA y Compuerta A/B)**
+- [ ] **Bolt 9 · Studio UI Modular Sin Hardcode `v0.2.0` (Runtime · KB · Constructor de Sectores · Training Lab · Pipelines · MCP)**
 
 ---
 

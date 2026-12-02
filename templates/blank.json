@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "name": "my-slm-mesh",
+  "description": "Clean blank workspace — add your own sectors, KB namespaces, and MCP servers.",
+  "runtime": {
+    "tier1": {
+      "mode": "mock",
+      "model": "slm-3b-local",
+      "temperature": 0.1,
+      "maxTokens": 384,
+      "assumedLocalWatts": 22
+    },
+    "tier2": {
+      "mode": "mock",
+      "model": "orchestrator-14b-local",
+      "temperature": 0.1,
+      "maxTokens": 512,
+      "assumedLocalWatts": 38
+    }
+  },
+  "kb": {
+    "embedder": "hash-ngram",
+    "onnxModelId": "Xenova/multilingual-e5-small",
+    "maxChars": 650,
+    "overlapChars": 100,
+    "lexicalWeight": 1,
+    "vectorWeight": 1,
+    "rrfK": 60
+  },
+  "sectors": [],
+  "pipelines": [],
+  "mcpServers": [],
+  "security": {
+    "airGapped": true,
+    "redactSecretsInLogs": true,
+    "maxHops": 6,
+    "allowPrivateNetwork": false
+  }
+}

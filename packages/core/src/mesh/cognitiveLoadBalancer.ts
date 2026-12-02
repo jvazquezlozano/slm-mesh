@@ -4,6 +4,11 @@ import { buildTelemetry, estimateTokens } from '../runtime/telemetry.ts';
 import type { SqliteHybridKb } from '../kb/sqliteKb.ts';
 import type { KbSearchHit } from '../kb/types.ts';
 import { SectorLifecycleManager } from './sectorLifecycle.ts';
+import {
+  DeclarativeSpanExtractor,
+  evaluateSymbolicRule,
+  type ExtractedSpan,
+} from './tier05Extractor.ts';
 import type { SqliteTraceStore } from './traceStore.ts';
 import type {
   DispatchInput,
@@ -210,6 +215,71 @@ export class CognitiveLoadBalancer {
       }
     }
 
+    // TIER 0.5: Single-Pass Pointer-Slicing Extraction (0% Digit Drift) + Graduated Symbolic Rules
+    let extractedSpans: ExtractedSpan[] = [];
+    const tier05Extractor =
+      pack.tier05Extractor ??
+      (pack.tier05Patterns && pack.tier05Patterns.length > 0
+        ? new DeclarativeSpanExtractor(pack.tier05Patterns)
+        : undefined);
+
+    if (tier05Extractor) {
+      const t05Start = performance.now();
+      extractedSpans = await tier05Extractor.extract(input.text);
+      for (const symRule of pack.symbolicRules ?? []) {
+        const res = evaluateSymbolicRule(symRule, extractedSpans);
+        if (res.matched) {
+          const totalMs = Math.max(0.3, performance.now() - t05Start);
+          const mergedOut: Record<string, unknown> = {
+            ...symRule.output,
+            extracted_facts: Object.fromEntries(
+              extractedSpans.map((s) => [s.label, s.text]),
+            ),
+          };
+          const telemetry = buildTelemetry({
+            provider: 'tier05-single-pass',
+            model: `${tier05Extractor.id}:${symRule.id}`,
+            ttftMs: totalMs,
+            totalMs,
+            promptTokensEst: estimateTokens(input.text),
+            completionTokensEst: estimateTokens(JSON.stringify(mergedOut)),
+            grammarConstrained: true,
+            assumedLocalWatts: 10,
+          });
+
+          this.traceStore?.recordTrace({
+            traceId,
+            sectorId: pack.id,
+            tier: 0.5,
+            systemPrompt: pack.systemPrompt,
+            userPrompt: input.text,
+            outputJson: mergedOut,
+            confidence: 1,
+            approved: true,
+            localWh: telemetry.greenCompute.localWh,
+            savedWh: telemetry.greenCompute.savedWh,
+          });
+
+          return {
+            traceId,
+            tier: 0.5,
+            sectorId: pack.id,
+            reason: `Resolved by Tier 0.5 graduated symbolic rule "${symRule.id}" (0% digit drift, 0 LLM tokens)`,
+            wakeStateBefore: 'unwoken',
+            wakeLatencyMs: 0,
+            escalatedFromTier1: false,
+            confidence: 1,
+            schemaValid: true,
+            output: mergedOut,
+            extractedSpans,
+            citations: [],
+            kbHits: [],
+            telemetry,
+          };
+        }
+      }
+    }
+
     // TIER 1: Selective Wake-on-Skill (ONLY the matched sector wakes; siblings stay deep-cold)
     const wakeEvt = this.lifecycle.wake(pack.id, now);
 
@@ -273,6 +343,7 @@ export class CognitiveLoadBalancer {
         confidence: rawConf,
         schemaValid: validation1.valid,
         output: finalOut,
+        extractedSpans: extractedSpans.length > 0 ? extractedSpans : undefined,
         citations,
         kbHits,
         telemetry: tier1Res.telemetry,

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 540" width="980" height="540" role="img" aria-label="Neuro-Symbolic Graduation Curve: Energy and Latency Drop Every Month as Patterns Graduate from Tier 2 to Tier 0">
+  <defs>
+    <linearGradient id="bgNS" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="areaGreen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#10b981" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="lineCurve" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="40%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="980" height="540" rx="16" fill="url(#bgNS)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700">
+    Neuro-Symbolic Graduation: Why slm-mesh Gets Faster &amp; Greener Over Time
+  </text>
+  <text x="36" y="66" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">
+    Unlike cloud LLM bills that compound forever, verified patterns graduate downward from Tier 2 → Tier 1 LoRA → Tier 0.5 GLiNER → Tier 0 Rules
+  </text>
+
+  <!-- Chart Plot Frame -->
+  <rect x="36" y="92" width="908" height="270" rx="12" fill="#0b111d" stroke="#1e293b" stroke-width="1"/>
+
+  <!-- Horizontal Gridlines -->
+  <line x1="108" y1="130" x2="904" y2="130" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="108" y1="190" x2="904" y2="190" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="108" y1="250" x2="904" y2="250" stroke="#1e293b" stroke-width="1" stroke-dasharray="4,4"/>
+  <line x1="108" y1="310" x2="904" y2="310" stroke="#334155" stroke-width="1"/>
+
+  <!-- Y-axis Labels (Energy & Latency relative scale) -->
+  <text x="96" y="134" fill="#94a3b8" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">High Wh</text>
+  <text x="96" y="194" fill="#94a3b8" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Med Wh</text>
+  <text x="96" y="254" fill="#94a3b8" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Low Wh</text>
+  <text x="96" y="314" fill="#34d399" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">~0 Wh</text>
+
+  <!-- Cloud Monolith Flat-High Reference Line -->
+  <line x1="108" y1="122" x2="904" y2="122" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="7,5"/>
+  <text x="896" y="114" fill="#fca5a5" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">
+    Cloud Frontier Monolith (stays ~444 Wh / 1k tasks forever)
+  </text>
+
+  <!-- Area under slm-mesh graduation curve -->
+  <path d="M 140 162 C 260 164, 300 218, 390 222 C 490 226, 540 278, 645 282 C 745 286, 800 301, 880 303 L 880 310 L 140 310 Z" fill="url(#areaGreen)"/>
+
+  <!-- slm-mesh Graduation Curve -->
+  <path d="M 140 162 C 260 164, 300 218, 390 222 C 490 226, 540 278, 645 282 C 745 286, 800 301, 880 303" fill="none" stroke="url(#lineCurve)" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Node 1: Day 1 (Tier 2 Exploration) -->
+  <circle cx="140" cy="162" r="7" fill="#818cf8" stroke="#090d16" stroke-width="2.5"/>
+  <text x="140" y="336" fill="#c7d2fe" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">DAY 1</text>
+  <text x="140" y="352" fill="#94a3b8" text-anchor="middle" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Tier 2 (14B / colibri)</text>
+  <rect x="154" y="142" width="142" height="24" rx="6" fill="#171530" stroke="#6366f1" stroke-width="1"/>
+  <text x="164" y="158" fill="#c7d2fe" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">~49 Wh · ~4–6 s</text>
+
+  <!-- Node 2: Week 2 (Tier 1 LoRA 25MB) -->
+  <circle cx="390" cy="222" r="7" fill="#38bdf8" stroke="#090d16" stroke-width="2.5"/>
+  <text x="390" y="336" fill="#7dd3fc" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">WEEK 2</text>
+  <text x="390" y="352" fill="#94a3b8" text-anchor="middle" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Tier 1 (3B + 25MB LoRA)</text>
+  <rect x="316" y="186" width="152" height="24" rx="6" fill="#0d1e2e" stroke="#38bdf8" stroke-width="1"/>
+  <text x="326" y="202" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">~12 Wh · ~1.5 s</text>
+
+  <!-- Node 3: Month 1 (Tier 0.5 GLiNER INT8) -->
+  <circle cx="645" cy="282" r="7" fill="#14b8a6" stroke="#090d16" stroke-width="2.5"/>
+  <text x="645" y="336" fill="#5eead4" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">MONTH 1</text>
+  <text x="645" y="352" fill="#94a3b8" text-anchor="middle" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Tier 0.5 (ONNX GLiNER)</text>
+  <rect x="556" y="246" width="182" height="24" rx="6" fill="#0c2623" stroke="#14b8a6" stroke-width="1"/>
+  <text x="566" y="262" fill="#5eead4" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">~0.15 Wh · 22 ms · 0% drift</text>
+
+  <!-- Node 4: Month 2+ (Tier 0 Symbolic Rules) -->
+  <circle cx="880" cy="303" r="7" fill="#10b981" stroke="#090d16" stroke-width="2.5"/>
+  <text x="880" y="336" fill="#6ee7b7" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">MONTH 2+</text>
+  <text x="880" y="352" fill="#94a3b8" text-anchor="middle" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Tier 0 Symbolic Logic</text>
+  <rect x="752" y="267" width="144" height="24" rx="6" fill="#0d2922" stroke="#10b981" stroke-width="1"/>
+  <text x="762" y="283" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">&lt;0.1 Wh · &lt;1 ms</text>
+
+  <!-- Bottom Mechanism Strip -->
+  <rect x="36" y="384" width="292" height="122" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="54" y="408" fill="#a5b4fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">1. LOCAL TEACHER SYNTHESIS</text>
+  <text x="54" y="430" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="700">colibri + Data Augmentation</text>
+  <text x="54" y="451" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">Offline MoE synthesizes noisy, edge &amp;</text>
+  <text x="54" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">adversarial cases → 25 MB LoRA.</text>
+  <text x="54" y="490" fill="#818cf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Teacher turns OFF (0 W) in prod</text>
+
+  <rect x="344" y="384" width="292" height="122" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="362" y="408" fill="#5eead4" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">2. ZERO-MUTATION EXTRACTION</text>
+  <text x="362" y="430" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="700">Tier 0.5 Pointer Slicing</text>
+  <text x="362" y="451" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">Single-pass ONNX INT8 slices exact</text>
+  <text x="362" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">text[start..end] in ~22 ms on CPU.</text>
+  <text x="362" y="490" fill="#5eead4" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">0% digit drift on amounts/RFCs</text>
+
+  <rect x="652" y="384" width="292" height="122" rx="10" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="670" y="408" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">3. NEURO-SYMBOLIC GRADUATION</text>
+  <text x="670" y="430" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="700">Auditable Symbolic Rules</text>
+  <text x="670" y="451" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">Repetitive 99.5%+ traces graduate to</text>
+  <text x="670" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">explainable Tier 0 rules (A/B gated).</text>
+  <text x="670" y="490" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Inspired by ANDRE (arXiv:2605.04193)</text>
+</svg>

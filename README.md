@@ -66,6 +66,12 @@ How do you teach proprietary company knowledge to a compact `1B–E4B` SLM witho
 
 ![In-House Knowledge Transfer Ladder and Edge Portability](./docs/assets/knowledge-transfer-edge-pipeline.svg)
 
+### Neuro-Symbolic Graduation: Faster & Greener Every Month
+
+Unlike cloud LLM bills that climb forever, verified corporate patterns graduate downward inside `slm-mesh` — from **Tier 2** (`14B` / `colibri` offline Teacher & data augmentation) → **Tier 1** (`3B–E4B` + `25 MB` LoRA) → **Tier 0.5** (`~22 ms` single-pass ONNX `INT8` pointer slicing with `0%` digit drift) → **Tier 0** (auditable symbolic rules, `<1 ms`, `0` LLM tokens, inspired by [ANDRE, arXiv:2605.04193](https://arxiv.org/abs/2605.04193)).
+
+![Neuro-Symbolic Graduation Curve](./docs/assets/neuro-symbolic-graduation-curve.svg)
+
 Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/ai-dlc/03-knowledge-transfer-and-edge.md) · [Guía en Español (`es`)](./docs/ai-dlc/03-transferencia-conocimiento-y-edge.md)
 
 ---
@@ -87,6 +93,10 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 - [x] **Bolt 3 · Cognitive Load Balancer, 3-State Scale-to-Zero Sectors, Pipeline Orchestrator & LoRA JSONL Export** *(shipped)*
 - [x] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP, Lazy Burst TTL) & CISO 5-Layer RBAC Tool Firewall** *(shipped)*
 - [x] **Bolt 5 · Local Dark-Mode Studio UI (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) & `v0.1.0` Release** *(shipped)*
+- [x] **Bolt 6 · Zero-Hardcode Persistent Workspace (`mesh.json`), Pluggable Extractors (`.csv/.html/.pdf`), Crash-Safe Resumable Indexing (10–100% CPU Slider + ETA) & Tier 0.5 Single-Pass Extraction** *(shipped — `v0.2.0` foundation)*
+- [ ] **Bolt 7 · Headless Production API (`slm-mesh serve` + OpenAI `/v1/chat/completions` Facade + Background TTL Reaper)**
+- [ ] **Bolt 8 · In-House Training Lab (Offline `colibri` Teacher Synthesis, Data Augmentation, HITL Queue, LoRA Bundles & A/B Gate)**
+- [ ] **Bolt 9 · Zero-Hardcode Modular Studio UI `v0.2.0` (Runtime · KB · Sector Builder · Training Lab · Pipelines · MCP)**
 
 ---
 
