@@ -15,6 +15,7 @@ import {
   type EmbeddingProvider,
   type KbEvalCase,
 } from '../../core/src/index.ts';
+import { startStudioServer } from '../../studio/src/index.ts';
 
 const STARTER_MESH_YAML = `# slm-mesh — Declarative Local Micro-Agent Orchestrator
 version: 1
@@ -554,6 +555,23 @@ async function cmdDemoMcp() {
   }
 }
 
+async function cmdStudio(flags: Record<string, string | boolean>) {
+  const port = typeof flags.port === 'string' ? Number(flags.port) : 4100;
+  const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
+  const running = await startStudioServer({ port, host });
+  console.log(`\n=== slm-mesh Studio v0.1.0 (100% Air-Gapped Local Control Plane) ===`);
+  console.log(`URL:      ${running.url}`);
+  console.log(`Security: Loopback ${host} · CSP locked · RBAC Tool Firewall active`);
+  console.log(`Press Ctrl+C to shut down cleanly.\n`);
+
+  const shutdown = async () => {
+    await running.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
 const [, , cmd, ...restArgs] = process.argv;
 const { positional, flags } = parseFlags(restArgs);
 
@@ -575,12 +593,15 @@ if (cmd === 'doctor') {
   await cmdDemoMesh();
 } else if (cmd === 'demo-mcp') {
   await cmdDemoMcp();
+} else if (cmd === 'studio') {
+  await cmdStudio(flags);
 } else if (cmd === 'export-lora') {
   await cmdExportLora(flags);
 } else {
   console.log(`slm-mesh v0.1.0 — Local Sovereign Micro-Agent & Hybrid KB Framework
 
 Commands:
+  slm-mesh studio [--port 4100]           Launch air-gapped Dark-Mode Local Studio UI (127.0.0.1)
   slm-mesh doctor                         Check Node 24, SQLite FTS5, hardware, local GGUF models, and local servers
   slm-mesh init [dir]                     Scaffold starter mesh.yaml and micro-agent spec
   slm-mesh demo-runtime                   Run streaming + JSON-Schema + Green-Compute telemetry smoke check

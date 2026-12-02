@@ -80,23 +80,34 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 
 ---
 
-## Estado de Construcción (Bolts AI-DLC)
+## Estado de Construcción (Bolts AI-DLC — `v0.1.0` Completo)
 
 - [x] **Bolt 1 · Runtime Providers, Telemetría *Green Compute* y CLI Doctor** *(publicado)*
 - [x] **Bolt 2 · Base de Conocimiento Híbrida Air-Gapped (`node:sqlite` FTS5 + Vectores `Int8` + RRF + `eval`)** *(publicado)*
 - [x] **Bolt 3 · Balanceador Cognitivo, Sectores *Scale-to-Zero* de 3 Estados, Orquestador y Exportación LoRA JSONL** *(publicado)*
 - [x] **Bolt 4 · Cliente MCP Nativo (`stdio` + Streamable HTTP, *Lazy* TTL) y *Tool Firewall* RBAC de 5 Capas** *(publicado)*
-- [ ] **Bolt 5 · Studio UI Local Dark-Mode (`:4100`) y Release v0.1.0**
+- [x] **Bolt 5 · Studio UI Local Dark-Mode (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) y Release `v0.1.0`** *(publicado)*
+
+---
+
+## Studio UI Local Dark-Mode (`npm run studio`)
+
+Levanta el plano de control 100% *air-gapped* en `127.0.0.1:4100` (cero CDNs externos, CSP estricto, monitor en vivo de sectores dormidos/despiertos, playground del Balanceador Cognitivo, buscador de KB Híbrida, pruebas del *Tool Firewall* CISO y descarga de LoRA JSONL en 1 clic):
+
+![slm-mesh Studio UI Local Dark-Mode](./docs/assets/studio-ui-preview.png)
 
 ---
 
 ## Inicio Rápido (Node 22.6+ / Node 24)
 
-Cero bloat de npm para probar Bolt 1–4:
+Cero bloat de npm — **`0` dependencias externas en `package.json`**:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
 cd slm-mesh
+
+# Levanta el Studio UI Local Dark-Mode en http://127.0.0.1:4100
+npm run studio
 
 # Audita hardware local, SQLite FTS5 nativo de Node 24, caché GGUF y servidores locales
 npm run doctor
@@ -113,7 +124,7 @@ npm run demo:mesh
 # Demo MCP stdio Lazy + Tool Firewall RBAC de 5 capas (bloquea RBAC, path traversal, SSRF y redacta secretos)
 npm run demo:mcp
 
-# Suite completa de pruebas unitarias y seguridad (19/19 en verde)
+# Suite completa de pruebas unitarias, protocolo y seguridad (21/21 en verde)
 npm test
 ```
 
@@ -128,6 +139,7 @@ npm test
 - **Especificación Bolt 2:** [`docs/ai-dlc/bolts/bolt-02-hybrid-kb.md`](./docs/ai-dlc/bolts/bolt-02-hybrid-kb.md)
 - **Especificación Bolt 3:** [`docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md`](./docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md)
 - **Especificación Bolt 4:** [`docs/ai-dlc/bolts/bolt-04-mcp-and-tool-firewall.md`](./docs/ai-dlc/bolts/bolt-04-mcp-and-tool-firewall.md)
+- **Especificación Bolt 5:** [`docs/ai-dlc/bolts/bolt-05-studio-ui-and-release.md`](./docs/ai-dlc/bolts/bolt-05-studio-ui-and-release.md)
 
 ---
 

@@ -80,23 +80,34 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 
 ---
 
-## Build Status (AI-DLC Bolts)
+## Build Status (AI-DLC Bolts — `v0.1.0` Complete)
 
 - [x] **Bolt 1 · Runtime Providers, Green-Compute Telemetry & CLI Doctor** *(shipped)*
 - [x] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + `Int8` Vectors + RRF + `eval`)** *(shipped)*
 - [x] **Bolt 3 · Cognitive Load Balancer, 3-State Scale-to-Zero Sectors, Pipeline Orchestrator & LoRA JSONL Export** *(shipped)*
 - [x] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP, Lazy Burst TTL) & CISO 5-Layer RBAC Tool Firewall** *(shipped)*
-- [ ] **Bolt 5 · Local Dark-Mode Studio UI (`:4100`) & v0.1.0 Release**
+- [x] **Bolt 5 · Local Dark-Mode Studio UI (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) & `v0.1.0` Release** *(shipped)*
+
+---
+
+## Local Dark-Mode Studio UI (`npm run studio`)
+
+Launch the 100% air-gapped control plane bound strictly to `127.0.0.1:4100` (zero external CDNs, strict CSP, live sector sleep monitor, Cognitive Load Balancer playground, Hybrid KB search, CISO Tool Firewall probe, and 1-click LoRA JSONL export):
+
+![slm-mesh Local Dark-Mode Studio UI](./docs/assets/studio-ui-preview.png)
 
 ---
 
 ## Quick Start (Node 22.6+ / Node 24)
 
-Zero external npm bloat required to test Bolt 1–4:
+Zero external npm bloat required — `0` third-party dependencies in `package.json`:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
 cd slm-mesh
+
+# Launch the local air-gapped Dark-Mode Studio UI at http://127.0.0.1:4100
+npm run studio
 
 # Check local hardware, Node 24 native SQLite FTS5, GGUF cache, and local servers
 npm run doctor
@@ -113,7 +124,7 @@ npm run demo:mesh
 # Run Lazy stdio MCP + CISO 5-layer RBAC Tool Firewall demo (blocks RBAC, path traversal, SSRF + redacts secrets)
 npm run demo:mcp
 
-# Run full unit & security test suite (19/19 passing)
+# Run full unit, protocol & security test suite (21/21 passing)
 npm test
 ```
 
@@ -128,6 +139,7 @@ npm test
 - **Bolt 2 Spec:** [`docs/ai-dlc/bolts/bolt-02-hybrid-kb.md`](./docs/ai-dlc/bolts/bolt-02-hybrid-kb.md)
 - **Bolt 3 Spec:** [`docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md`](./docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md)
 - **Bolt 4 Spec:** [`docs/ai-dlc/bolts/bolt-04-mcp-and-tool-firewall.md`](./docs/ai-dlc/bolts/bolt-04-mcp-and-tool-firewall.md)
+- **Bolt 5 Spec:** [`docs/ai-dlc/bolts/bolt-05-studio-ui-and-release.md`](./docs/ai-dlc/bolts/bolt-05-studio-ui-and-release.md)
 
 ---
 

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "node --test tests/*.test.ts",
+    "studio": "node packages/cli/src/index.ts studio",
     "doctor": "node packages/cli/src/index.ts doctor",
     "demo:runtime": "node packages/cli/src/index.ts demo-runtime",
     "demo:kb": "node packages/cli/src/index.ts demo-kb",
