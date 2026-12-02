@@ -12,7 +12,9 @@ import {
   SqliteTraceStore,
   ToolFirewallDeniedError,
   WorkspaceManager,
+  generateServiceManifest,
   runDoctor,
+  startProductionServer,
   type EmbeddingProvider,
   type KbEvalCase,
   type WorkspaceConfig,
@@ -583,6 +585,59 @@ async function cmdStudio(flags: Record<string, string | boolean>) {
   process.on('SIGTERM', shutdown);
 }
 
+async function cmdServe(flags: Record<string, string | boolean>) {
+  const workspaceDir = path.resolve(typeof flags.workspace === 'string' ? flags.workspace : '.');
+  const port = typeof flags.port === 'string' ? Number(flags.port) : 4100;
+  const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
+  const apiKey = typeof flags['api-key'] === 'string' ? flags['api-key'] : process.env.SLM_MESH_API_KEY;
+  const headless = Boolean(flags.headless);
+
+  const running = await startProductionServer({
+    workspaceDir,
+    port,
+    host,
+    apiKey,
+    autoResumeJobs: true,
+  });
+
+  console.log(`\n=== slm-mesh serve (Headless Production API & OpenAI-Compatible Facade) ===`);
+  console.log(`Workspace:   ${running.workspace.rootDir}`);
+  console.log(`URL:         ${running.url}`);
+  console.log(`Mode:        ${headless ? 'Headless API only' : 'Production API (/v1/*)'}`);
+  console.log(`OpenAI API:  ${running.url}/v1/chat/completions  (model: "slm-mesh/auto" or "slm-mesh/<sector>")`);
+  console.log(`Auth:        ${apiKey ? 'Bearer / x-api-key REQUIRED' : 'Local loopback (set SLM_MESH_API_KEY for LAN)'}`);
+  console.log(`Sectors:     ${running.workspace.getConfig().sectors.length} registered (all start deep-cold)`);
+  console.log(`Press Ctrl+C to shut down cleanly.\n`);
+
+  const shutdown = async () => {
+    await running.close();
+    process.exit(0);
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+function cmdServiceFile(flags: Record<string, string | boolean>) {
+  const platform = flags.platform === 'launchd' || (flags.platform !== 'systemd' && process.platform === 'darwin')
+    ? 'launchd'
+    : 'systemd';
+  const workspaceDir = path.resolve(typeof flags.workspace === 'string' ? flags.workspace : '.');
+  const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
+  const port = typeof flags.port === 'string' ? Number(flags.port) : 4100;
+  const cliPath = new URL(import.meta.url).pathname;
+
+  const manifest = generateServiceManifest({ platform, workspaceDir, host, port, cliPath });
+  if (typeof flags.out === 'string') {
+    const outPath = path.resolve(flags.out);
+    fs.writeFileSync(outPath, manifest.content, 'utf8');
+    console.log(`Wrote ${platform} manifest -> ${outPath}`);
+    console.log(`Install hint: ${manifest.installHint}`);
+  } else {
+    console.log(`# ${manifest.filename}\n# Install: ${manifest.installHint}\n`);
+    console.log(manifest.content);
+  }
+}
+
 const [, , cmd, ...restArgs] = process.argv;
 const { positional, flags } = parseFlags(restArgs);
 
@@ -606,22 +661,25 @@ if (cmd === 'doctor') {
   await cmdDemoMcp();
 } else if (cmd === 'studio') {
   await cmdStudio(flags);
+} else if (cmd === 'serve') {
+  await cmdServe(flags);
+} else if (cmd === 'service-file') {
+  cmdServiceFile(flags);
 } else if (cmd === 'export-lora') {
   await cmdExportLora(flags);
 } else {
-  console.log(`slm-mesh v0.1.0 — Local Sovereign Micro-Agent & Hybrid KB Framework
+  console.log(`slm-mesh v0.2.0-dev — Local Sovereign Micro-Agent & Hybrid KB Framework
 
 Commands:
-  slm-mesh studio [--port 4100]           Launch air-gapped Dark-Mode Local Studio UI (127.0.0.1)
-  slm-mesh doctor                         Check Node 24, SQLite FTS5, hardware, local GGUF models, and local servers
-  slm-mesh init [dir]                     Scaffold starter mesh.yaml and micro-agent spec
-  slm-mesh demo-runtime                   Run streaming + JSON-Schema + Green-Compute telemetry smoke check
-  slm-mesh demo-kb                        Run air-gapped Hybrid KB (SQLite FTS5 + Int8 vectors + RRF + eval) demo
-  slm-mesh demo-mesh                      Run Cognitive Load Balancer (Tier 0/1/2 + Scale-to-Zero + LoRA export) demo
-  slm-mesh demo-mcp                       Run Lazy stdio MCP + CISO 5-Layer RBAC Tool Firewall demo
-  slm-mesh ingest <dir> [--db <path>]     Ingest .md/.txt/.json files into local SQLite Hybrid KB (SHA-256 dedupe)
-  slm-mesh query "<text>" [--db <path>]   Query Hybrid KB with citations and RRF scores
-  slm-mesh eval <golden.json>             Measure Recall@K, MRR, and HitRate@1 on a golden dataset
-  slm-mesh export-lora [--out file.jsonl] Export approved in-house traces to MLX/Unsloth ChatML JSONL
+  slm-mesh init [dir] [--template blank|marketing|support|devops]  Initialize zero-hardcode persistent workspace
+  slm-mesh serve [--workspace .] [--port 4100] [--headless]        Start production /v1/* & OpenAI-compatible server
+  slm-mesh service-file [--platform systemd|launchd]               Generate hardened OS daemon service file
+  slm-mesh studio [--port 4100]                                    Launch air-gapped Dark-Mode Local Studio UI
+  slm-mesh doctor                                                  Check Node 24, SQLite FTS5, hardware & local servers
+  slm-mesh demo-runtime | demo-kb | demo-mesh | demo-mcp           Run built-in verification demos
+  slm-mesh ingest <dir> [--db <path>]                              Ingest local docs into SQLite Hybrid KB
+  slm-mesh query "<text>" [--db <path>]                            Query Hybrid KB with citations and RRF scores
+  slm-mesh eval <golden.json>                                      Measure Recall@K, MRR, and HitRate@1
+  slm-mesh export-lora [--out file.jsonl]                          Export approved traces to MLX/Unsloth ChatML JSONL
 `);
 }

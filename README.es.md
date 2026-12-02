@@ -93,8 +93,8 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 - [x] **Bolt 3 · Balanceador Cognitivo, Sectores *Scale-to-Zero* de 3 Estados, Orquestador y Exportación LoRA JSONL** *(publicado)*
 - [x] **Bolt 4 · Cliente MCP Nativo (`stdio` + Streamable HTTP, *Lazy* TTL) y *Tool Firewall* RBAC de 5 Capas** *(publicado)*
 - [x] **Bolt 5 · Studio UI Local Dark-Mode (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) y Release `v0.1.0`** *(publicado)*
-- [x] **Bolt 6 · Workspace Persistente Sin Hardcode (`mesh.json`), Extractores (`.csv/.html/.pdf`), Indexación Resumible Ante Apagones (Barra 10–100% CPU + ETA) y Extracción Nivel 0.5** *(publicado — base `v0.2.0`)*
-- [ ] **Bolt 7 · API Headless de Producción (`slm-mesh serve` + Fachada OpenAI `/v1/chat/completions` + *TTL Reaper* en Background)**
+- [x] **Bolt 6 · Workspace Persistente Sin Hardcode (`mesh.json`), Extractores (`.csv/.html/.pdf`), Indexación Resumible Ante Apagones (Barra 10–100% CPU + ETA) y Extracción Nivel 0.5** *(publicado)*
+- [x] **Bolt 7 · API Headless de Producción (`slm-mesh serve` + Fachada OpenAI `/v1/chat/completions` + *TTL Reaper* en Background + Generador `systemd`/`launchd`)** *(publicado)*
 - [ ] **Bolt 8 · *In-House Training Lab* (Síntesis Teacher `colibri`, *Data Augmentation*, Cola HITL, Bundles LoRA y Compuerta A/B)**
 - [ ] **Bolt 9 · Studio UI Modular Sin Hardcode `v0.2.0` (Runtime · KB · Constructor de Sectores · Training Lab · Pipelines · MCP)**
 

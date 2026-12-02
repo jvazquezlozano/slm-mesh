@@ -93,8 +93,8 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 - [x] **Bolt 3 · Cognitive Load Balancer, 3-State Scale-to-Zero Sectors, Pipeline Orchestrator & LoRA JSONL Export** *(shipped)*
 - [x] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP, Lazy Burst TTL) & CISO 5-Layer RBAC Tool Firewall** *(shipped)*
 - [x] **Bolt 5 · Local Dark-Mode Studio UI (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) & `v0.1.0` Release** *(shipped)*
-- [x] **Bolt 6 · Zero-Hardcode Persistent Workspace (`mesh.json`), Pluggable Extractors (`.csv/.html/.pdf`), Crash-Safe Resumable Indexing (10–100% CPU Slider + ETA) & Tier 0.5 Single-Pass Extraction** *(shipped — `v0.2.0` foundation)*
-- [ ] **Bolt 7 · Headless Production API (`slm-mesh serve` + OpenAI `/v1/chat/completions` Facade + Background TTL Reaper)**
+- [x] **Bolt 6 · Zero-Hardcode Persistent Workspace (`mesh.json`), Pluggable Extractors (`.csv/.html/.pdf`), Crash-Safe Resumable Indexing (10–100% CPU Slider + ETA) & Tier 0.5 Single-Pass Extraction** *(shipped)*
+- [x] **Bolt 7 · Headless Production API (`slm-mesh serve` + OpenAI `/v1/chat/completions` Facade + Background TTL Reaper + `systemd`/`launchd` Generator)** *(shipped)*
 - [ ] **Bolt 8 · In-House Training Lab (Offline `colibri` Teacher Synthesis, Data Augmentation, HITL Queue, LoRA Bundles & A/B Gate)**
 - [ ] **Bolt 9 · Zero-Hardcode Modular Studio UI `v0.2.0` (Runtime · KB · Sector Builder · Training Lab · Pipelines · MCP)**
 
