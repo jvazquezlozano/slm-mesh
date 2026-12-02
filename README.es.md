@@ -56,6 +56,20 @@ flowchart LR
 
 ---
 
+## Transferencia de Conocimiento *In-House* y Portabilidad *Edge*
+
+¿Cómo le transmites el conocimiento propietario de tu empresa a un SLM compacto (`1B–E4B`) sin reentrenamiento en la nube — y corres el mismo micro-agente en laptops, NPUs Intel y equipos *edge* industriales?
+
+- **Escalera Progresiva de 4 Niveles:** Arranca en **Nivel 1** (Mini-KB Híbrida + gramática GBNF al instante, `0 GPU`, `<10s`), escala a **Nivel 2** (*Golden Few-Shot* compilado en snapshots `.kv` en disco, `~5 min`), opcionalmente corre **Nivel 3** (**LoRA de 15–40 MB** 100% offline vía MLX/Unsloth desde `slm-mesh export-lora`) y exporta en **Nivel 4** (`GGUF Q4_K_M` / `OpenVINO INT4` / `ONNX GenAI INT4`) para hardware *edge* sin internet.
+- **Más Allá de Correos — Caso Empresarial Avanzado:** **Auditoría *Air-Gapped* de Expediente de Crédito y Cumplimiento** (Nivel 0 validación XML/RFC en `2 ms` → Sector 1 Extractor Legal con LoRA de 22 MB → Sector 2 Auditor Normativo con Mini-KB y citas `[politica#chunk]` → Nivel 2 solo en hallazgos críticos) en **`~0.045 Wh` totales** (`~50×` menos energía que cadenas en nube, `0` fuga de datos).
+- **Listo para el Ecosistema *Edge* Moderno:** Pensado para SLMs de *tool calling* como **NVIDIA `Nemotron-3.5-Bolt-E4B-4GB`** (~4B parámetros activos efectivos, 4 GB `Q4_K_M`, 64K contexto) y motores locales como **`node-llama-cpp`** (Metal/CUDA/Vulkan/CPU), **Intel OpenVINO (`openvino.genai` / OVMS en NPU/iGPU/CPU Intel)** y **`JustVugg/colibri`**.
+
+![Escalera de Transferencia de Conocimiento In-House y Portabilidad Edge](./docs/assets/knowledge-transfer-edge-pipeline.svg)
+
+Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](./docs/ai-dlc/03-transferencia-conocimiento-y-edge.md) · [English (`03-knowledge-transfer-and-edge.md`)](./docs/ai-dlc/03-knowledge-transfer-and-edge.md)
+
+---
+
 ## Principios Clave
 
 1. **Regla de 2 Partes (*Zero-Bloat*):** Sin Ollama, sin Python, sin Docker y sin bases vectoriales externas. Construido sobre **1 SLM GGUF cuantizado embebido** (`node-llama-cpp` con **GBNF JSON Schema**) + **1 micro-embedder ONNX `int8`** + **`node:sqlite` nativo de Node 24 (FTS5)**.

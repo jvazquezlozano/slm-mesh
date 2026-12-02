@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560" role="img" aria-label="slm-mesh 4-Stage In-House Knowledge Transfer Ladder and Edge Portability">
+  <defs>
+    <linearGradient id="bgK" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="stage1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+    <linearGradient id="stage2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="stage3" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <linearGradient id="stage4" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="0" y="0" width="980" height="560" rx="16" fill="url(#bgK)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="44" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700">
+    In-House Knowledge Transfer Ladder &amp; Edge Portability (Zero Cloud Training)
+  </text>
+  <text x="36" y="68" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">
+    How corporate know-how enters a compact SLM progressively — from instant 0-GPU ingestion to 25 MB hot-swappable LoRAs &amp; offline edge devices
+  </text>
+
+  <!-- Stage 1 -->
+  <rect x="36" y="96" width="212" height="240" rx="12" fill="#0d221c" stroke="#10b981" stroke-width="1.4"/>
+  <rect x="36" y="96" width="212" height="4" rx="2" fill="url(#stage1)"/>
+  <text x="52" y="122" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">STAGE 1 · INSTANT (0 GPU)</text>
+  <text x="52" y="146" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14.5" font-weight="700">Mini-KB + GBNF</text>
+  <text x="52" y="170" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• SQLite FTS5 + ONNX int8</text>
+  <text x="52" y="190" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Strict JSON grammar</text>
+  <text x="52" y="210" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Citations [doc#chunk]</text>
+  <text x="52" y="230" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Zero weight retraining</text>
+  <rect x="52" y="256" width="180" height="62" rx="8" fill="#091814" stroke="#14532d" stroke-width="1"/>
+  <text x="64" y="278" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">TIME: &lt; 10 seconds</text>
+  <text x="64" y="297" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Solves ~70% of enterprise</text>
+  <text x="64" y="311" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">policy &amp; extraction tasks</text>
+
+  <line x1="248" y1="216" x2="266" y2="216" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Stage 2 -->
+  <rect x="272" y="96" width="212" height="240" rx="12" fill="#0d1e2e" stroke="#38bdf8" stroke-width="1.4"/>
+  <rect x="272" y="96" width="212" height="4" rx="2" fill="url(#stage2)"/>
+  <text x="288" y="122" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">STAGE 2 · 5 MIN (0 GPU)</text>
+  <text x="288" y="146" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14.5" font-weight="700">Few-Shot + KV Bake</text>
+  <text x="288" y="170" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• 5–15 golden examples</text>
+  <text x="288" y="190" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Baked into disk .kv file</text>
+  <text x="288" y="210" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Restores in ~20–50 ms</text>
+  <text x="288" y="230" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Zero repeated prefill</text>
+  <rect x="288" y="256" width="180" height="62" rx="8" fill="#091522" stroke="#1e3a5f" stroke-width="1"/>
+  <text x="300" y="278" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">TIME: ~5 minutes</text>
+  <text x="300" y="297" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Clones expert judgment</text>
+  <text x="300" y="311" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">into instant sector wake</text>
+
+  <line x1="484" y1="216" x2="502" y2="216" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Stage 3 -->
+  <rect x="508" y="96" width="212" height="240" rx="12" fill="#171530" stroke="#818cf8" stroke-width="1.4"/>
+  <rect x="508" y="96" width="212" height="4" rx="2" fill="url(#stage3)"/>
+  <text x="524" y="122" fill="#a5b4fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">STAGE 3 · 20 MIN (LOCAL)</text>
+  <text x="524" y="146" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14.5" font-weight="700">In-House LoRA (25MB)</text>
+  <text x="524" y="170" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Teacher (14B) → Student</text>
+  <text x="524" y="190" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• slm-mesh export-lora</text>
+  <text x="524" y="210" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• MLX (Mac) or Unsloth</text>
+  <text x="524" y="230" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Hot-swaps in ~30–80 ms</text>
+  <rect x="524" y="256" width="180" height="62" rx="8" fill="#100e24" stroke="#312e81" stroke-width="1"/>
+  <text x="536" y="278" fill="#c7d2fe" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">ARTIFACT: 15–40 MB</text>
+  <text x="536" y="297" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Proprietary IP stays inside</text>
+  <text x="536" y="311" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">your Git &amp; private network</text>
+
+  <line x1="720" y1="216" x2="738" y2="216" stroke="#64748b" stroke-width="1.8" marker-end="url(#arr)"/>
+
+  <!-- Stage 4 -->
+  <rect x="744" y="96" width="200" height="240" rx="12" fill="#231a0d" stroke="#f59e0b" stroke-width="1.4"/>
+  <rect x="744" y="96" width="200" height="4" rx="2" fill="url(#stage4)"/>
+  <text x="760" y="122" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">STAGE 4 · EDGE EXPORT</text>
+  <text x="760" y="146" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14.5" font-weight="700">Portable Edge Pack</text>
+  <text x="760" y="170" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Merge LoRA → Q4 GGUF</text>
+  <text x="760" y="190" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Or ONNX GenAI INT4</text>
+  <text x="760" y="210" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Same agent.yaml + KB</text>
+  <text x="760" y="230" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">• Runs 100% offline</text>
+  <rect x="760" y="256" width="168" height="62" rx="8" fill="#181208" stroke="#78350f" stroke-width="1"/>
+  <text x="772" y="278" fill="#fde68a" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">FOOTPRINT: ~1.5 GB</text>
+  <text x="772" y="297" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Ships to laptops, plants,</text>
+  <text x="772" y="311" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Pi 5, Jetson, mobile edge</text>
+
+  <!-- Bottom Edge Portability Strip -->
+  <rect x="36" y="362" width="908" height="164" rx="12" fill="#111827" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="56" y="388" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">PORTABLE EDGE TARGETS · ONE AGENT PACK (agent.yaml + kb.sqlite + GBNF + LoRA) RUNS EVERYWHERE</text>
+
+  <!-- Target 1 -->
+  <rect x="56" y="404" width="204" height="102" rx="9" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="70" y="427" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13" font-weight="700">Office AI PC / Laptop</text>
+  <text x="70" y="447" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Metal · OpenVINO NPU</text>
+  <text x="70" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">3B–E4B (4GB) · 15–25 W</text>
+  <text x="70" y="486" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">20 dormant sectors ready</text>
+
+  <!-- Target 2 -->
+  <rect x="276" y="404" width="204" height="102" rx="9" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="290" y="427" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13" font-weight="700">On-Prem Server / Branch</text>
+  <text x="290" y="447" fill="#a5b4fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">E4B Tier 1 + 14B Tier 2</text>
+  <text x="290" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">llama.cpp · OVMS · colibri</text>
+  <text x="290" y="486" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Zero internet dependency</text>
+
+  <!-- Target 3 -->
+  <rect x="496" y="404" width="204" height="102" rx="9" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="510" y="427" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13" font-weight="700">Industrial Edge Box</text>
+  <text x="510" y="447" fill="#fbbf24" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Nemotron-Bolt E4B · INT4</text>
+  <text x="510" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Jetson Orin · Intel NPU · Pi 5</text>
+  <text x="510" y="486" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Robotics, QA, field ops</text>
+
+  <!-- Target 4 -->
+  <rect x="716" y="404" width="208" height="102" rx="9" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="730" y="427" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13" font-weight="700">Mobile &amp; Browser Edge</text>
+  <text x="730" y="447" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">ONNX GenAI / WebGPU</text>
+  <text x="730" y="468" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">iOS CoreML · Android NNAPI</text>
+  <text x="730" y="486" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Air-gapped field tablets</text>
+</svg>

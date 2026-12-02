@@ -56,6 +56,20 @@ Scale-to-zero only works in production if waking a dormant sector feels instanta
 
 ---
 
+## In-House Knowledge Transfer & Edge Portability
+
+How do you teach proprietary company knowledge to a compact `1B–E4B` SLM without cloud retraining — and ship the same micro-agent pack across laptops, Intel NPUs, and industrial edge boxes?
+
+- **Progressive 4-Stage Ladder:** Start with **Stage 1** (instant Hybrid Mini-KB + GBNF grammar, `0 GPU`, `<10s`), climb to **Stage 2** (Golden Few-Shot baked into disk `.kv` snapshots, `~5 min`), optionally run **Stage 3** (100% offline **15–40 MB LoRA** via MLX/Unsloth from `slm-mesh export-lora`), and export **Stage 4** (`GGUF Q4_K_M` / `OpenVINO INT4` / `ONNX GenAI INT4`) for air-gapped edge hardware.
+- **Beyond Emails — Advanced Enterprise Case:** Multi-sector **Air-Gapped Credit & Compliance Dossier Audit** (Tier 0 XML/tax validation in `2 ms` → Sector 1 Legal Clause Extractor with 22 MB LoRA → Sector 2 Regulatory Mini-KB Auditor with `[policy#chunk]` citations → Tier 2 escalation only on critical flags) in **`~0.045 Wh` total** (`~50×` leaner than cloud chains, `0` cloud egress).
+- **Modern Edge Ecosystem Ready:** Designed for compact tool-calling SLMs such as **NVIDIA `Nemotron-3.5-Bolt-E4B-4GB`** (~4B effective active params, 4 GB `Q4_K_M`, 64K context) and hardware runtimes including **`node-llama-cpp`** (Metal/CUDA/Vulkan/CPU), **Intel OpenVINO (`openvino.genai` / OVMS on Intel NPU/iGPU/CPU)**, and **`JustVugg/colibri`**.
+
+![In-House Knowledge Transfer Ladder and Edge Portability](./docs/assets/knowledge-transfer-edge-pipeline.svg)
+
+Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/ai-dlc/03-knowledge-transfer-and-edge.md) · [Guía en Español (`es`)](./docs/ai-dlc/03-transferencia-conocimiento-y-edge.md)
+
+---
+
 ## Core Design Principles
 
 1. **Two-Part Zero-Bloat Footprint:** No Ollama, no Python, no Docker, no external vector DB required. Built around **1 local quantized SLM GGUF** (`node-llama-cpp` with native **GBNF JSON Schema** enforcement) + **1 tiny embedded ONNX `int8` embedder** + **Node 24 native `node:sqlite` (FTS5)**.
