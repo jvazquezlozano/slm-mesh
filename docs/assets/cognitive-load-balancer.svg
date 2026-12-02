@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 540" width="980" height="540" role="img" aria-label="slm-mesh Cognitive Load Balancer and Scale-to-Zero Dormant Micro-Agents">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="accentBlue" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowDim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="0" y="0" width="980" height="540" rx="16" fill="url(#bg)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="44" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="700">
+    slm-mesh · Cognitive Load Balancer &amp; Scale-to-Zero Dormant Sectors
+  </text>
+  <text x="36" y="68" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5">
+    System-Level Sparse Activation: only the matched skill sector wakes on demand — dormant micro-agents stay cold at 0 W / 0 MB RAM
+  </text>
+
+  <!-- Step 1: Incoming Request -->
+  <rect x="36" y="106" width="184" height="114" rx="12" fill="#111827" stroke="#334155" stroke-width="1.2"/>
+  <text x="52" y="132" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">INCOMING EVENT</text>
+  <text x="52" y="156" fill="#f1f5f9" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14" font-weight="600">"Read &amp; triage email"</text>
+  <text x="52" y="178" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">Attachment / Thread</text>
+  <text x="52" y="198" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">100% Air-Gapped Local</text>
+
+  <!-- Arrow Request -> Router -->
+  <line x1="220" y1="163" x2="260" y2="163" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Step 2: Cognitive Load Balancer -->
+  <rect x="268" y="96" width="246" height="134" rx="12" fill="#0f1e36" stroke="#38bdf8" stroke-width="1.6"/>
+  <rect x="268" y="96" width="246" height="4" rx="2" fill="url(#accentBlue)"/>
+  <text x="286" y="124" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">COGNITIVE LOAD BALANCER</text>
+  <text x="286" y="148" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14" font-weight="700">Complexity &amp; Skill Router</text>
+  <text x="286" y="170" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">1. Checks Tier 0 deterministic rules</text>
+  <text x="286" y="189" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">2. Wakes ONLY matched skill sector</text>
+  <text x="286" y="208" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">3. Enforces GBNF schema + Idle TTL</text>
+
+  <!-- Routing Arrows -->
+  <path d="M 514 124 C 546 124, 546 116, 574 116" fill="none" stroke="#34d399" stroke-width="1.8" marker-end="url(#arrowGreen)"/>
+  <path d="M 514 163 C 546 163, 546 224, 574 224" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <path d="M 514 188 C 546 188, 546 322, 574 322" fill="none" stroke="#475569" stroke-width="1.4" stroke-dasharray="5,5" marker-end="url(#arrowDim)"/>
+  <path d="M 391 230 L 391 388" fill="none" stroke="#818cf8" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrowBlue)"/>
+
+  <!-- Tier 0 Fast Path -->
+  <rect x="582" y="88" width="362" height="68" rx="10" fill="#0d221c" stroke="#10b981" stroke-width="1.2"/>
+  <text x="600" y="112" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">TIER 0 · ZERO-LLM FAST PATH (~30% EVENTS)</text>
+  <text x="600" y="135" fill="#e2e8f0" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">Regex · SQLite FTS5 · Header Filters</text>
+  <text x="860" y="135" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">&lt;0.001 Wh</text>
+
+  <!-- Tier 1 Active Sector -->
+  <rect x="582" y="172" width="362" height="106" rx="10" fill="#0d2922" stroke="#34d399" stroke-width="1.8"/>
+  <circle cx="602" cy="194" r="5" fill="#10b981"/>
+  <text x="614" y="198" fill="#34d399" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">TIER 1 · ACTIVE SECTOR (WAKE-ON-SKILL)</text>
+  <text x="600" y="220" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="13.5" font-weight="700">Micro-Agent: email-triage (3B Q4 + GBNF)</text>
+  <text x="600" y="241" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">Shared base SLM + tiny overlay (prompt + mini-KB + LoRA)</text>
+  <text x="600" y="262" fill="#6ee7b7" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">~22W local · ~0.012 Wh/email · Sleeps on TTL</text>
+
+  <!-- Dormant Sectors Box -->
+  <rect x="582" y="294" width="362" height="122" rx="10" fill="#111827" stroke="#334155" stroke-width="1.2" stroke-dasharray="6,4"/>
+  <text x="600" y="318" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">DORMANT SECTORS · SCALE-TO-ZERO (0 W · 0 MB)</text>
+
+  <rect x="600" y="332" width="106" height="32" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="612" y="352" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">zZz legal-qa</text>
+
+  <rect x="714" y="332" width="104" height="32" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="726" y="352" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">zZz invoice</text>
+
+  <rect x="826" y="332" width="102" height="32" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="836" y="352" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">zZz ciso-sec</text>
+
+  <rect x="600" y="372" width="158" height="30" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="612" y="391" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">zZz hr-onboarding</text>
+
+  <rect x="766" y="372" width="162" height="30" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="778" y="391" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">zZz +N custom MCPs</text>
+
+  <!-- Tier 2 Orchestrator -->
+  <rect x="36" y="396" width="478" height="106" rx="12" fill="#171530" stroke="#818cf8" stroke-width="1.3"/>
+  <text x="54" y="420" fill="#a5b4fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">TIER 2 · COMPACT LOCAL ORCHESTRATOR (~10–15% ESCALATIONS)</text>
+  <text x="54" y="444" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="14" font-weight="700">7B–14B Local Model / Sparse MoE (e.g. colibri · llama-server)</text>
+  <text x="54" y="466" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="12">Wakes ONLY on low confidence, multi-step planning, or audit.</text>
+  <text x="54" y="486" fill="#a5b4fc" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">Shared SQLite State · Strict max_hops · RBAC Tool Firewall</text>
+
+  <!-- Shared Local Substrate Box -->
+  <rect x="582" y="432" width="362" height="70" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="600" y="455" fill="#38bdf8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5" font-weight="700">SHARED 2-PART LOCAL SUBSTRATE</text>
+  <text x="600" y="475" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11.5">1× GGUF SLM (node-llama-cpp) + 1× ONNX int8</text>
+  <text x="600" y="492" fill="#94a3b8" font-family="ui-sans-serif, -apple-system, sans-serif" font-size="11">Node 24 SQLite (FTS5 + Int8 vectors) · 0 Cloud Leakage</text>
+
+  <!-- Label on Escalation Arrow -->
+  <rect x="305" y="294" width="172" height="24" rx="6" fill="#0f172a" stroke="#4f46e5" stroke-width="1"/>
+  <text x="317" y="310" fill="#c7d2fe" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">if confidence &lt; 0.85</text>
+</svg>

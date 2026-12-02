@@ -20,3 +20,9 @@
 - **Status:** Accepted (Bolt 1)
 - **Context:** `slm-mesh` exists to prove that decomposing routine operations into specialized local micro-agents reduces energy, cooling water, hardware demand, and recurring token cost by 1–2 orders of magnitude.
 - **Decision:** Every inference call emits standardized latency (`ttftMs`, `tokensPerSec`) and conservative, documented energy-delta estimates (`localWh` vs. `frontierCloudWh`) using open physics-based assumptions.
+
+## ADR-005 · Cognitive Load Balancer & Scale-to-Zero Dormant Sectors
+- **Status:** Accepted (Scheduled for Bolt 3)
+- **Context:** Keeping multiple specialized agents, prompts, mini-KBs, and MCP child processes resident in memory saturates 8–16 GB corporate laptops and wastes idle power.
+- **Decision:** Route incoming events through a tiered **Cognitive Load Balancer** (`Tier 0 Deterministic Fast-Path` → `Tier 1 Wake-on-Skill 1B–4B Micro-Agent Sectors` → `Tier 2 Compact Local Orchestrator`). Dormant sectors stay powered off on disk (`0 W`, `0 MB RAM`, `0` running MCP processes) until matched, share a single base GGUF weight with hot-swappable tiny overlays (prompt + mini-KB + GBNF schema + optional LoRA), and automatically evict back to idle after a configurable TTL.
+- **Consequences:** Enables **System-Level Sparse Activation (Agentic MoE)** on ordinary office hardware: dozens of specialized micro-agents can be installed on a single machine while waking only the exact sector required for each request.

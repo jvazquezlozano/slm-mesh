@@ -1,48 +1,97 @@
 # slm-mesh
 
-**Local-first, sovereign, energy-efficient Micro-Agent & Hybrid Knowledge Base framework in TypeScript / Node.js.**
+**Local-first, sovereign, Green-Compute Micro-Agent & Hybrid Knowledge Base framework in TypeScript / Node.js.**
 
-> *You do not need a frontier cloud super-cluster evaporating water and burning megawatts to execute 90% of routine enterprise tasks. Decompose workflows into atomic skills run by specialized local Small Language Models (`1B–4B`), coordinated by a compact local orchestrator — 100% in-house, zero cloud data leakage.*
+> 🌐 **Language:** **English** | [Español (`README.es.md`)](./README.es.md)  
+> 📄 **Architecture Thesis:** [English](./docs/ai-dlc/00-architecture-thesis.md) · [Español](./docs/ai-dlc/00-tesis-arquitectura.md)
 
-Read the full architectural manifesto: [`docs/ai-dlc/00-tesis-arquitectura.md`](docs/ai-dlc/00-tesis-arquitectura.md)
+> *You do not need a frontier cloud super-cluster evaporating cooling water and burning megawatts to read an email, extract a JSON payload, or answer a policy question. Route routine operations through a local **Cognitive Load Balancer** that wakes specialized `1B–4B` Micro-Agents on demand — while unused sectors stay completely asleep at `0 W` and `0 MB RAM`, 100% in-house.*
+
+---
+
+## Why `slm-mesh`? (Real-World Example: Reading & Triaging Emails)
+
+Sending a routine corporate email (~600 input tokens → 120 JSON triage tokens) to a giant frontier cloud cluster burns **~36× more energy** and evaporates data-center cooling water — while sending private company mail outside your network.
+
+![Real-World Green Compute Benchmark: Read & Triage Corporate Email](./docs/assets/energy-email-triage-chart.svg)
+
+| Workload: Read & Triage 1,000 Corporate Emails | Compute Footprint | Est. Energy | Est. Cooling Water | Data Egress |
+| :--- | :--- | ---: | ---: | :---: |
+| **Frontier Cloud LLM** | ~700W GPU cluster + PUE 1.25 + net | **`~444 Wh`** | `~0.8 – 1.2 L` | External cloud |
+| **Local `14B` Orchestrator (Tier 2)** | On-demand escalation only | **`~49 Wh`** (`-89%`) | `0 mL` | **Zero** |
+| **`slm-mesh` `3B` Micro-Agent (Tier 1)** | Wake-on-Skill `3B Q4` (~2s @ 22W) | **`~12.2 Wh`** (`-97.2%`) | `0 mL` | **Zero** |
+| **`slm-mesh` Deterministic Path (Tier 0)** | Regex / SQLite FTS5 (`0` LLM tokens) | **`<0.1 Wh`** (`-99.9%`) | `0 mL` | **Zero** |
+
+---
+
+## Architecture: Cognitive Load Balancer & Scale-to-Zero Dormant Sectors
+
+Think of **`slm-mesh`** as **NGINX + Serverless Scale-to-Zero + System-Level Mixture-of-Experts** for local AI agents:
+
+- **Dormant Sectors (`0 W` / `0 MB RAM`):** You can install 20 specialized corporate micro-agents (`email-triage`, `invoice-extractor`, `legal-qa`, `ciso-audit`, `hr-onboarding`) on a single 8–16 GB office machine. Unused sectors stay completely powered off on disk.
+- **Wake-on-Skill:** When an event arrives, the **Cognitive Load Balancer** first checks **Tier 0** (deterministic rules / SQLite FTS5). If an LLM is actually needed, it wakes **only the matched `1B–4B` micro-agent overlay** (prompt + mini-KB + GBNF JSON grammar + optional tiny LoRA) on a shared base model, runs the skill, and puts it back to sleep after an idle TTL.
+- **Tier 2 Local Escalation:** Only when confidence is low (`< 0.85`) or multi-step planning is required does a compact local orchestrator (`7B–14B` or sparse MoE like `JustVugg/colibri`) wake up — still **100% air-gapped**.
+
+![Cognitive Load Balancer and Scale-to-Zero Dormant Sectors](./docs/assets/cognitive-load-balancer.svg)
+
+```mermaid
+flowchart LR
+    E["Incoming Event<br/>(e.g. Read Email)"] --> LB["Cognitive Load Balancer<br/>Complexity & Skill Router"]
+    LB -->|"~30% deterministic match"| T0["Tier 0 · Zero-LLM<br/>Regex / SQLite FTS5<br/>(&lt;0.001 Wh)"]
+    LB -->|"~55–60% routine skill"| T1["Tier 1 · Wake-on-Skill<br/>3B Micro-Agent + GBNF<br/>(~0.012 Wh)"]
+    LB -.->|"~10–15% low confidence"| T2["Tier 2 · Local Orchestrator<br/>7B–14B / colibri<br/>(Shared SQLite State)"]
+    T1 -.->|"Idle TTL expired"| Z["Dormant Sector<br/>0 W · 0 MB RAM"]
+    T1 --> FW["RBAC MCP Tool Firewall<br/>Allowlist · JSON Schema · Sandbox"]
+```
 
 ---
 
 ## Core Design Principles
 
 1. **Two-Part Zero-Bloat Footprint:** No Ollama, no Python, no Docker, no external vector DB required. Built around **1 local quantized SLM GGUF** (`node-llama-cpp` with native **GBNF JSON Schema** enforcement) + **1 tiny embedded ONNX `int8` embedder** + **Node 24 native `node:sqlite` (FTS5)**.
-2. **Small-First Cognitive Hierarchy:** Atomic skills run on specialized `1B–4B` micro-agents; routing and verification run on a compact `7B–14B` local orchestrator (with optional native `fetch` support for local OpenAI-compatible engines such as `JustVugg/colibri` or `llama-server`).
+2. **Cognitive Load Balancing & Scale-to-Zero:** Dormant micro-agents consume `0 W` and `0 MB RAM` until needed; Tier 0 rules avoid waking an LLM altogether whenever deterministic logic suffices.
 3. **100% In-House Sovereignty:** All documents, prompts, golden few-shot examples, MCP tool traces, and exported LoRA fine-tuning datasets stay strictly inside your machine or corporate network.
-4. **Green Compute by Design:** Built-in telemetry compares local Watt-hours (`Wh`) against frontier cloud cluster baselines on every run.
-5. **Security-First (AI-DLC):** Built following **AI-DLC** (*Inception → Bolts → Operations*) with a documented threat model and RBAC Tool Firewall for MCP servers.
+4. **Green Compute Telemetry by Default:** Every inference run measures latency (`ttftMs`, `tokensPerSec`) and transparent energy saved (`Wh`) vs. frontier cloud baselines.
+5. **Security-First (AI-DLC):** Built following **AI-DLC** (*Inception → Bolts → Operations*) with a documented [Threat Model](./docs/ai-dlc/02-threat-model.md), [ADRs](./docs/ai-dlc/01-adrs.md), and an RBAC Tool Firewall for MCP servers.
 
 ---
 
 ## Build Status (AI-DLC Bolts)
 
-- [x] **Bolt 1 · Runtime, Green-Compute Telemetry & CLI Doctor** *(shipped)*
-- [ ] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + ONNX `int8` Vectors + RRF)**
-- [ ] **Bolt 3 · Declarative Micro-Agents, Orchestrators & LoRA JSONL Export**
-- [ ] **Bolt 4 · Native MCP Client (`stdio` + HTTP) & RBAC Tool Firewall**
+- [x] **Bolt 1 · Runtime Providers, Green-Compute Telemetry & CLI Doctor** *(shipped)*
+- [ ] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + ONNX `int8` Vectors + RRF + `eval`)**
+- [ ] **Bolt 3 · Cognitive Load Balancer, Scale-to-Zero Dormant Micro-Agents, Orchestrator & LoRA JSONL Export**
+- [ ] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP) & CISO RBAC Tool Firewall**
 - [ ] **Bolt 5 · Local Dark-Mode Studio UI (`:4100`) & v0.1.0 Release**
 
 ---
 
 ## Quick Start (Node 22.6+ / Node 24)
 
+Zero external npm bloat required to test Bolt 1:
+
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
 cd slm-mesh
 
-# Check local hardware, SQLite FTS5, GGUF cache, and local servers
+# Check local hardware, Node 24 native SQLite FTS5, GGUF cache, and local servers
 npm run doctor
 
-# Run streaming + JSON Schema + Green Compute telemetry smoke test
+# Run streaming + GBNF JSON Schema + Green Compute telemetry smoke test
 npm run demo:runtime
 
-# Run test suite
+# Run unit test suite
 npm test
 ```
+
+---
+
+## Documentation (AI-DLC)
+
+- **Architecture Thesis:** [English (`00-architecture-thesis.md`)](./docs/ai-dlc/00-architecture-thesis.md) | [Español (`00-tesis-arquitectura.md`)](./docs/ai-dlc/00-tesis-arquitectura.md)
+- **Architectural Decision Records:** [`docs/ai-dlc/01-adrs.md`](./docs/ai-dlc/01-adrs.md)
+- **Threat Model (CISO):** [`docs/ai-dlc/02-threat-model.md`](./docs/ai-dlc/02-threat-model.md)
+- **Bolt 1 Spec:** [`docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md`](./docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md)
 
 ---
 

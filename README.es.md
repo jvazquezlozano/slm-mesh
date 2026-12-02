@@ -1,0 +1,100 @@
+# slm-mesh
+
+**Framework local-first, soberano y *Green Compute* de Micro-Agentes y Bases de Conocimiento Híbridas en TypeScript / Node.js.**
+
+> 🌐 **Idioma:** [English (`README.md`)](./README.md) | **Español**  
+> 📄 **Tesis de Arquitectura:** [English](./docs/ai-dlc/00-architecture-thesis.md) · [Español](./docs/ai-dlc/00-tesis-arquitectura.md)
+
+> *No necesitas un súper-clúster frontera en la nube evaporando agua de enfriamiento y quemando megawatts para leer un correo, extraer un JSON o consultar un manual interno. Enruta la operación rutinaria mediante un **Balanceador Cognitivo local** que despierta Micro-Agentes especializados `1B–4B` a demanda — mientras los sectores inactivos permanecen apagados a `0 W` y `0 MB RAM`, 100% in-house.*
+
+---
+
+## ¿Por qué `slm-mesh`? (Ejemplo Real: Leer y Clasificar Correos)
+
+Enviar un correo corporativo rutinario (~600 tokens de entrada → 120 tokens JSON de triage) a un clúster frontera en la nube consume **~36× más energía** y evapora agua en data centers — mientras saca correo privado fuera de tu empresa.
+
+![Comparativa Green Compute: Leer y Clasificar Correos Corporativos](./docs/assets/energy-email-triage-chart.svg)
+
+| Carga: Leer y Clasificar 1,000 Correos Corporativos | Perfil de Cómputo | Energía Est. | Agua de Enfriamiento | Fuga de Datos |
+| :--- | :--- | ---: | ---: | :---: |
+| **LLM Frontera en Nube** | Clúster GPU ~700W + PUE 1.25 + red | **`~444 Wh`** | `~0.8 – 1.2 L` | Nube externa |
+| **Orquestador Local `14B` (Nivel 2)** | Solo escalamientos complejos | **`~49 Wh`** (`-89%`) | `0 mL` | **Cero** |
+| **Micro-Agente `slm-mesh` `3B` (Nivel 1)** | Wake-on-Skill `3B Q4` (~2s @ 22W) | **`~12.2 Wh`** (`-97.2%`) | `0 mL` | **Cero** |
+| **Ruta Determinista `slm-mesh` (Nivel 0)** | Regex / SQLite FTS5 (`0` tokens LLM) | **`<0.1 Wh`** (`-99.9%`) | `0 mL` | **Cero** |
+
+---
+
+## Arquitectura: Balanceador Cognitivo y Sectores Dormidos (*Scale-to-Zero*)
+
+Piensa en **`slm-mesh`** como **NGINX + Serverless Scale-to-Zero + Mixture-of-Experts a nivel de sistema** para agentes locales de IA:
+
+- **Sectores Dormidos (`0 W` / `0 MB RAM`):** Puedes instalar 20 micro-agentes corporativos especializados (`email-triage`, `invoice-extractor`, `legal-qa`, `ciso-audit`, `hr-onboarding`) en una sola máquina de oficina de 8–16 GB. Los sectores que no se usan permanecen completamente apagados en disco.
+- **Activación *Wake-on-Skill*:** Cuando llega un evento, el **Balanceador Cognitivo** revisa primero el **Nivel 0** (reglas deterministas / SQLite FTS5). Si realmente se requiere IA, despierta **solo la capa ligera del micro-agente `1B–4B` correspondiente** (prompt + mini-KB + gramática GBNF + LoRA opcional) sobre un modelo base compartido, ejecuta el *skill* y lo vuelve a dormir al vencer el TTL de inactividad.
+- **Escalamiento Local Nivel 2:** Solo si la confianza es baja (`< 0.85`) o se requiere planeación multi-paso se despierta un orquestador local compacto (`7B–14B` o MoE ligero como `JustVugg/colibri`) — siempre **100% *air-gapped***.
+
+![Balanceador Cognitivo y Sectores Dormidos Scale-to-Zero](./docs/assets/cognitive-load-balancer.svg)
+
+```mermaid
+flowchart LR
+    E["Evento Entrante<br/>(ej. Leer Correo)"] --> LB["Balanceador Cognitivo<br/>Router de Complejidad y Skill"]
+    LB -->|"~30% regla determinista"| T0["Nivel 0 · Cero-LLM<br/>Regex / SQLite FTS5<br/>(&lt;0.001 Wh)"]
+    LB -->|"~55–60% skill rutinario"| T1["Nivel 1 · Wake-on-Skill<br/>Micro-Agente 3B + GBNF<br/>(~0.012 Wh)"]
+    LB -.->|"~10–15% baja confianza"| T2["Nivel 2 · Orquestador Local<br/>7B–14B / colibri<br/>(Estado SQLite Compartido)"]
+    T1 -.->|"TTL de inactividad"| Z["Sector Dormido<br/>0 W · 0 MB RAM"]
+    T1 --> FW["Tool Firewall MCP (RBAC)<br/>Allowlist · JSON Schema · Sandbox"]
+```
+
+---
+
+## Principios Clave
+
+1. **Regla de 2 Partes (*Zero-Bloat*):** Sin Ollama, sin Python, sin Docker y sin bases vectoriales externas. Construido sobre **1 SLM GGUF cuantizado embebido** (`node-llama-cpp` con **GBNF JSON Schema**) + **1 micro-embedder ONNX `int8`** + **`node:sqlite` nativo de Node 24 (FTS5)**.
+2. **Balanceo Cognitivo y *Scale-to-Zero*:** Los micro-agentes inactivos consumen `0 W` y `0 MB RAM`; el Nivel 0 evita despertar el modelo cuando una regla determinista basta.
+3. **Soberanía 100% *In-House*:** Documentos, prompts, ejemplos dorados, trazas MCP y datasets exportados para LoRA viven estrictamente en tu red o máquina.
+4. **Telemetría *Green Compute* de Serie:** Cada corrida reporta latencia (`ttftMs`, `tokensPerSec`) y ahorro energético transparente (`Wh`) frente a nube frontera.
+5. **Seguridad desde el Núcleo (AI-DLC):** Construido con **AI-DLC** (*Inception → Bolts → Operations*), con [Threat Model](./docs/ai-dlc/02-threat-model.md), [ADRs](./docs/ai-dlc/01-adrs.md) y *Tool Firewall* RBAC para servidores MCP.
+
+---
+
+## Estado de Construcción (Bolts AI-DLC)
+
+- [x] **Bolt 1 · Runtime Providers, Telemetría *Green Compute* y CLI Doctor** *(publicado)*
+- [ ] **Bolt 2 · Base de Conocimiento Híbrida Air-Gapped (`node:sqlite` FTS5 + ONNX `int8` + RRF + `eval`)**
+- [ ] **Bolt 3 · Balanceador Cognitivo, Sectores Dormidos *Scale-to-Zero*, Orquestador y Exportación LoRA JSONL**
+- [ ] **Bolt 4 · Cliente MCP Nativo (`stdio` + Streamable HTTP) y *Tool Firewall* RBAC**
+- [ ] **Bolt 5 · Studio UI Local Dark-Mode (`:4100`) y Release v0.1.0**
+
+---
+
+## Inicio Rápido (Node 22.6+ / Node 24)
+
+Cero bloat de npm para probar Bolt 1:
+
+```bash
+git clone https://github.com/jvazquezlozano/slm-mesh.git
+cd slm-mesh
+
+# Audita hardware local, SQLite FTS5 nativo de Node 24, caché GGUF y servidores locales
+npm run doctor
+
+# Prueba de streaming + JSON Schema GBNF + telemetría Green Compute
+npm run demo:runtime
+
+# Suite de pruebas unitarias
+npm test
+```
+
+---
+
+## Documentación (AI-DLC)
+
+- **Tesis de Arquitectura:** [English (`00-architecture-thesis.md`)](./docs/ai-dlc/00-architecture-thesis.md) | [Español (`00-tesis-arquitectura.md`)](./docs/ai-dlc/00-tesis-arquitectura.md)
+- **Decisiones de Arquitectura (ADRs):** [`docs/ai-dlc/01-adrs.md`](./docs/ai-dlc/01-adrs.md)
+- **Modelo de Amenazas (CISO):** [`docs/ai-dlc/02-threat-model.md`](./docs/ai-dlc/02-threat-model.md)
+- **Especificación Bolt 1:** [`docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md`](./docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md)
+
+---
+
+## Licencia
+
+MIT — [Julio Vázquez Lozano](https://github.com/jvazquezlozano)
