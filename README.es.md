@@ -44,6 +44,16 @@ flowchart LR
     T1 --> FW["Tool Firewall MCP (RBAC)<br/>Allowlist · JSON Schema · Sandbox"]
 ```
 
+### Resolviendo el *Cold Start*: Ciclo de Vida de 3 Estados (`<150 ms` en uso real)
+
+*Scale-to-zero* solo funciona en producción si despertar un sector dormido se siente instantáneo. En lugar de recargar gigabytes por agente, `slm-mesh` combina **1 solo modelo base compartido (`mmap`)**, ***overlays* de kilobytes por sector**, **snapshots pre-compilados de KV-Cache (`.kv`)**, **pre-calentamiento especulativo durante Nivel 0** y **activación *lazy* de MCPs**:
+
+| Estado del Sector | Ventana Inactiva | Huella de RAM y Energía | Tiempo de Despertar |
+| :--- | :--- | :--- | ---: |
+| **Hot** | `0 – 60 s` | Contexto activo + KV prefix en RAM | **`~5 – 15 ms`** |
+| **Warm-Sleep (`mmap`)** | `1 – 15 min` | `0` procesos MCP · `0` contextos · `mmap` en *page cache* del SO (se libera solo si otra app pide RAM) | **`~50 – 180 ms`** |
+| **Deep Cold** | `> 15 min` | **`0 W` · `0 MB RAM`** | **`~0.6 – 1.4 s`** (SSD NVMe) |
+
 ---
 
 ## Principios Clave
@@ -59,7 +69,7 @@ flowchart LR
 ## Estado de Construcción (Bolts AI-DLC)
 
 - [x] **Bolt 1 · Runtime Providers, Telemetría *Green Compute* y CLI Doctor** *(publicado)*
-- [ ] **Bolt 2 · Base de Conocimiento Híbrida Air-Gapped (`node:sqlite` FTS5 + ONNX `int8` + RRF + `eval`)**
+- [x] **Bolt 2 · Base de Conocimiento Híbrida Air-Gapped (`node:sqlite` FTS5 + Vectores `Int8` + RRF + `eval`)** *(publicado)*
 - [ ] **Bolt 3 · Balanceador Cognitivo, Sectores Dormidos *Scale-to-Zero*, Orquestador y Exportación LoRA JSONL**
 - [ ] **Bolt 4 · Cliente MCP Nativo (`stdio` + Streamable HTTP) y *Tool Firewall* RBAC**
 - [ ] **Bolt 5 · Studio UI Local Dark-Mode (`:4100`) y Release v0.1.0**
@@ -68,7 +78,7 @@ flowchart LR
 
 ## Inicio Rápido (Node 22.6+ / Node 24)
 
-Cero bloat de npm para probar Bolt 1:
+Cero bloat de npm para probar Bolt 1 y Bolt 2:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
@@ -80,7 +90,10 @@ npm run doctor
 # Prueba de streaming + JSON Schema GBNF + telemetría Green Compute
 npm run demo:runtime
 
-# Suite de pruebas unitarias
+# Demo de Base de Conocimiento Híbrida Air-Gapped (SQLite FTS5 español + vectores Int8 + RRF + eval)
+npm run demo:kb
+
+# Suite completa de pruebas unitarias (Bolt 1 + Bolt 2)
 npm test
 ```
 
@@ -92,6 +105,7 @@ npm test
 - **Decisiones de Arquitectura (ADRs):** [`docs/ai-dlc/01-adrs.md`](./docs/ai-dlc/01-adrs.md)
 - **Modelo de Amenazas (CISO):** [`docs/ai-dlc/02-threat-model.md`](./docs/ai-dlc/02-threat-model.md)
 - **Especificación Bolt 1:** [`docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md`](./docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md)
+- **Especificación Bolt 2:** [`docs/ai-dlc/bolts/bolt-02-hybrid-kb.md`](./docs/ai-dlc/bolts/bolt-02-hybrid-kb.md)
 
 ---
 

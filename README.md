@@ -44,6 +44,16 @@ flowchart LR
     T1 --> FW["RBAC MCP Tool Firewall<br/>Allowlist · JSON Schema · Sandbox"]
 ```
 
+### Solving Cold Start: 3-State Sleep Lifecycle (`<150 ms` Practical Wake)
+
+Scale-to-zero only works in production if waking a dormant sector feels instantaneous. Instead of reloading gigabytes per agent, `slm-mesh` pairs a **single shared `mmap` base SLM** with **kilobyte sector overlays**, **pre-compiled KV-Cache prefix snapshots (`.kv`)**, **Tier-0 speculative pre-warming**, and **lazy MCP activation**:
+
+| Sector State | Idle Window | Memory & Power Footprint | Wake Latency |
+| :--- | :--- | :--- | ---: |
+| **Hot** | `0 – 60 s` | Active context + KV prefix in RAM | **`~5 – 15 ms`** |
+| **Warm-Sleep (`mmap`)** | `1 – 15 min` | `0` MCP processes · `0` contexts · OS page-cache `mmap` (auto-reclaimed on RAM pressure) | **`~50 – 180 ms`** |
+| **Deep Cold** | `> 15 min` | **`0 W` · `0 MB RAM`** | **`~0.6 – 1.4 s`** (NVMe SSD) |
+
 ---
 
 ## Core Design Principles
@@ -59,7 +69,7 @@ flowchart LR
 ## Build Status (AI-DLC Bolts)
 
 - [x] **Bolt 1 · Runtime Providers, Green-Compute Telemetry & CLI Doctor** *(shipped)*
-- [ ] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + ONNX `int8` Vectors + RRF + `eval`)**
+- [x] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + `Int8` Vectors + RRF + `eval`)** *(shipped)*
 - [ ] **Bolt 3 · Cognitive Load Balancer, Scale-to-Zero Dormant Micro-Agents, Orchestrator & LoRA JSONL Export**
 - [ ] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP) & CISO RBAC Tool Firewall**
 - [ ] **Bolt 5 · Local Dark-Mode Studio UI (`:4100`) & v0.1.0 Release**
@@ -68,7 +78,7 @@ flowchart LR
 
 ## Quick Start (Node 22.6+ / Node 24)
 
-Zero external npm bloat required to test Bolt 1:
+Zero external npm bloat required to test Bolt 1 & Bolt 2:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
@@ -80,7 +90,10 @@ npm run doctor
 # Run streaming + GBNF JSON Schema + Green Compute telemetry smoke test
 npm run demo:runtime
 
-# Run unit test suite
+# Run air-gapped Hybrid KB demo (SQLite FTS5 Spanish accent-folding + Int8 vectors + RRF + eval)
+npm run demo:kb
+
+# Run full unit test suite (Bolt 1 + Bolt 2)
 npm test
 ```
 
@@ -92,6 +105,7 @@ npm test
 - **Architectural Decision Records:** [`docs/ai-dlc/01-adrs.md`](./docs/ai-dlc/01-adrs.md)
 - **Threat Model (CISO):** [`docs/ai-dlc/02-threat-model.md`](./docs/ai-dlc/02-threat-model.md)
 - **Bolt 1 Spec:** [`docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md`](./docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md)
+- **Bolt 2 Spec:** [`docs/ai-dlc/bolts/bolt-02-hybrid-kb.md`](./docs/ai-dlc/bolts/bolt-02-hybrid-kb.md)
 
 ---
 

@@ -1,9 +1,17 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { MockSlmProvider, runDoctor } from '../../core/src/index.ts';
+import {
+  DeterministicHashEmbedder,
+  MockSlmProvider,
+  OnnxInt8Embedder,
+  SqliteHybridKb,
+  runDoctor,
+  type EmbeddingProvider,
+  type KbEvalCase,
+} from '../../core/src/index.ts';
 
-const STARTER_MESH_YAML = `# slm-mesh — Declarative Local Micro-Agent Orchestrator (Bolt 1 starter)
+const STARTER_MESH_YAML = `# slm-mesh — Declarative Local Micro-Agent Orchestrator
 version: 1
 runtime:
   mode: embedded # embedded (node-llama-cpp) | openai-compat | mock
@@ -34,6 +42,34 @@ output_schema:
     confidence: { type: number }
     reason: { type: string }
 `;
+
+function parseFlags(args: string[]): { positional: string[]; flags: Record<string, string | boolean> } {
+  const positional: string[] = [];
+  const flags: Record<string, string | boolean> = {};
+  for (let i = 0; i < args.length; i++) {
+    const token = args[i];
+    if (token.startsWith('--')) {
+      const key = token.slice(2);
+      const next = args[i + 1];
+      if (next && !next.startsWith('--')) {
+        flags[key] = next;
+        i++;
+      } else {
+        flags[key] = true;
+      }
+    } else {
+      positional.push(token);
+    }
+  }
+  return { positional, flags };
+}
+
+function createEmbedder(flags: Record<string, string | boolean>): EmbeddingProvider {
+  if (flags.onnx) {
+    return new OnnxInt8Embedder({ localFilesOnly: Boolean(flags.offline) });
+  }
+  return new DeterministicHashEmbedder();
+}
 
 async function cmdDoctor() {
   const report = await runDoctor();
@@ -98,20 +134,157 @@ async function cmdDemoRuntime() {
   console.log(JSON.stringify(finalResult?.telemetry, null, 2));
 }
 
-const [, , cmd, arg1] = process.argv;
+async function cmdIngest(dirArg: string | undefined, flags: Record<string, string | boolean>) {
+  if (!dirArg) {
+    console.error('Usage: slm-mesh ingest <directory> [--db .slm-mesh/kb.sqlite] [--onnx]');
+    process.exitCode = 1;
+    return;
+  }
+  const dbPath = path.resolve(typeof flags.db === 'string' ? flags.db : '.slm-mesh/kb.sqlite');
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+
+  const kb = new SqliteHybridKb({ dbPath, embedder: createEmbedder(flags) });
+  try {
+    const summary = await kb.ingestDirectory(path.resolve(dirArg));
+    console.log('\n=== slm-mesh ingest ===');
+    console.log(JSON.stringify({ dbPath, ...summary, stats: kb.stats() }, null, 2));
+  } finally {
+    kb.close();
+  }
+}
+
+async function cmdQuery(queryArg: string | undefined, flags: Record<string, string | boolean>) {
+  if (!queryArg) {
+    console.error('Usage: slm-mesh query "<question>" [--db .slm-mesh/kb.sqlite] [--top-k 5] [--onnx]');
+    process.exitCode = 1;
+    return;
+  }
+  const dbPath = path.resolve(typeof flags.db === 'string' ? flags.db : '.slm-mesh/kb.sqlite');
+  const topK = typeof flags['top-k'] === 'string' ? Number(flags['top-k']) : 5;
+  const kb = new SqliteHybridKb({ dbPath, embedder: createEmbedder(flags) });
+  try {
+    const res = await kb.search(queryArg, { topK });
+    console.log(`\n=== slm-mesh query (${res.latencyMs} ms · ${res.totalChunksScanned} chunks scanned) ===\n`);
+    for (const hit of res.hits) {
+      console.log(`${hit.citation}  heading="${hit.heading}"  rrf=${hit.rrfScore}  lexRank=${hit.lexicalRank ?? '-'}  vecRank=${hit.vectorRank ?? '-'}  cos=${hit.vectorScore}`);
+      console.log(`  ${hit.content.replace(/\s+/g, ' ').slice(0, 160)}\n`);
+    }
+  } finally {
+    kb.close();
+  }
+}
+
+async function cmdEval(evalPathArg: string | undefined, flags: Record<string, string | boolean>) {
+  if (!evalPathArg) {
+    console.error('Usage: slm-mesh eval <golden.json> [--db .slm-mesh/kb.sqlite] [--top-k 3] [--onnx]');
+    process.exitCode = 1;
+    return;
+  }
+  const dbPath = path.resolve(typeof flags.db === 'string' ? flags.db : '.slm-mesh/kb.sqlite');
+  const topK = typeof flags['top-k'] === 'string' ? Number(flags['top-k']) : 3;
+  const cases = JSON.parse(fs.readFileSync(path.resolve(evalPathArg), 'utf8')) as KbEvalCase[];
+  const kb = new SqliteHybridKb({ dbPath, embedder: createEmbedder(flags) });
+  try {
+    const report = await kb.evaluate(cases, topK);
+    console.log('\n=== slm-mesh eval ===');
+    console.log(JSON.stringify(report, null, 2));
+  } finally {
+    kb.close();
+  }
+}
+
+async function cmdDemoKb() {
+  console.log('\n=== slm-mesh demo-kb (Air-Gapped node:sqlite FTS5 + Int8 Vectors + RRF) ===\n');
+  const kb = new SqliteHybridKb({ dbPath: ':memory:' });
+  try {
+    const docs: Array<[string, string]> = [
+      [
+        'politicas/reembolsos.md',
+        '# Política de Reembolsos y Facturación\n\nLas solicitudes de reembolso se aprueban en un máximo de 5 días hábiles cuando el cliente adjunta el CFDI y número de orden.',
+      ],
+      [
+        'seguridad/control-acceso.md',
+        '# Control de Acceso y CISO Firewall\n\nTodo micro-agente opera bajo mínimo privilegio. Las herramientas MCP requieren allowlist explícita, validación JSON Schema y redacción automática de secretos.',
+      ],
+      [
+        'operacion/cold-start.md',
+        '# Scale-to-Zero y Despertar de Sectores\n\nLos sectores inactivos pasan de Hot (5-15 ms) a Warm-Sleep mmap (50-180 ms) y Deep Cold (0 W / 0 MB RAM) usando snapshots de KV-cache en disco.',
+      ],
+      [
+        'finanzas/viaticos.md',
+        '# Viáticos Corporativos\n\nLos comprobantes de hospedaje y transporte deben cargarse al portal interno antes del cierre mensual para evitar retenciones fiscales.',
+      ],
+    ];
+
+    for (const [source, content] of docs) {
+      await kb.ingestText(source, content);
+    }
+    const dedupeCheck = await kb.ingestText(docs[0][0], docs[0][1]);
+    console.log('KB Stats:', JSON.stringify(kb.stats()));
+    console.log(`SHA-256 Dedupe Check (${docs[0][0]}): status=${dedupeCheck.status}\n`);
+
+    // Deliberately omit accents ("politica", "facturacion") to verify FTS5 remove_diacritics 2
+    const query = 'cual es la politica de reembolso y facturacion con CFDI';
+    const res = await kb.search(query, { topK: 3 });
+    console.log(`Query: "${query}" (${res.latencyMs} ms)`);
+    for (const hit of res.hits) {
+      console.log(`  ${hit.citation}  rrf=${hit.rrfScore}  lexRank=${hit.lexicalRank ?? '-'}  vecRank=${hit.vectorRank ?? '-'}  cos=${hit.vectorScore}`);
+    }
+
+    const evalReport = await kb.evaluate(
+      [
+        { query: 'politica de reembolso y CFDI', expectedSources: ['politicas/reembolsos.md'] },
+        { query: 'allowlist MCP y minimo privilegio CISO', expectedSources: ['seguridad/control-acceso.md'] },
+        { query: 'warm sleep mmap y snapshots KV cache', expectedSources: ['operacion/cold-start.md'] },
+      ],
+      3,
+    );
+    console.log('\nGolden Evaluation:');
+    console.log(
+      JSON.stringify(
+        {
+          topK: evalReport.topK,
+          hitRateAt1: evalReport.hitRateAt1,
+          recallAtK: evalReport.recallAtK,
+          mrr: evalReport.mrr,
+          avgLatencyMs: evalReport.avgLatencyMs,
+        },
+        null,
+        2,
+      ),
+    );
+  } finally {
+    kb.close();
+  }
+}
+
+const [, , cmd, ...restArgs] = process.argv;
+const { positional, flags } = parseFlags(restArgs);
 
 if (cmd === 'doctor') {
   await cmdDoctor();
 } else if (cmd === 'init') {
-  cmdInit(path.resolve(arg1 ?? '.'));
+  cmdInit(path.resolve(positional[0] ?? '.'));
 } else if (cmd === 'demo-runtime') {
   await cmdDemoRuntime();
+} else if (cmd === 'ingest') {
+  await cmdIngest(positional[0], flags);
+} else if (cmd === 'query') {
+  await cmdQuery(positional[0], flags);
+} else if (cmd === 'eval') {
+  await cmdEval(positional[0], flags);
+} else if (cmd === 'demo-kb') {
+  await cmdDemoKb();
 } else {
-  console.log(`slm-mesh v0.1.0 — Local Sovereign Micro-Agent Framework
+  console.log(`slm-mesh v0.1.0 — Local Sovereign Micro-Agent & Hybrid KB Framework
 
 Commands:
-  slm-mesh doctor          Check Node 24, SQLite FTS5, hardware, local GGUF models, and local servers
-  slm-mesh init [dir]      Scaffold starter mesh.yaml and micro-agent spec
-  slm-mesh demo-runtime    Run streaming + JSON-Schema + Green-Compute telemetry smoke check
+  slm-mesh doctor                         Check Node 24, SQLite FTS5, hardware, local GGUF models, and local servers
+  slm-mesh init [dir]                     Scaffold starter mesh.yaml and micro-agent spec
+  slm-mesh demo-runtime                   Run streaming + JSON-Schema + Green-Compute telemetry smoke check
+  slm-mesh demo-kb                        Run air-gapped Hybrid KB (SQLite FTS5 + Int8 vectors + RRF + eval) demo
+  slm-mesh ingest <dir> [--db <path>]     Ingest .md/.txt/.json files into local SQLite Hybrid KB (SHA-256 dedupe)
+  slm-mesh query "<text>" [--db <path>]   Query Hybrid KB with citations and RRF scores
+  slm-mesh eval <golden.json>             Measure Recall@K, MRR, and HitRate@1 on a golden dataset
 `);
 }

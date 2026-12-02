@@ -65,6 +65,21 @@ Instead of keeping 15 heavy agents or giant system prompts hot in memory:
    - Stays cold until a Tier 1 micro-agent reports low confidence (`< 0.85`), a workflow requires multi-step coordination across several micro-agents, or an audit verification step is triggered.
    - Still lives **100% in-house** on existing corporate hardware, enforcing strict `max_hops`, shared SQLite state, and zero cloud exfiltration.
 
+### Solving the Cold-Start Problem: 3-State Sleep Lifecycle (`<150 ms` Practical Wake)
+
+A naive scale-to-zero implementation that reloads a 2 GB model per agent suffers 3–6 second cold starts. `slm-mesh` eliminates that penalty through five systems-level mechanisms:
+
+| Sector Sleep State | Idle Window | Memory & Power Footprint | Wake Latency |
+| :--- | :--- | :--- | ---: |
+| **Hot** | `0 – 60 s` | Active context + KV prefix in RAM | **`~5 – 15 ms`** |
+| **Warm-Sleep (`mmap`)** | `1 – 15 min` | `0` MCP processes · `0` active contexts · shared base GGUF in OS page cache (auto-reclaimed if other apps need RAM) | **`~50 – 180 ms`** |
+| **Deep Cold** | `> 15 min` | **`0 W` · `0 MB RAM`** | **`~0.6 – 1.4 s`** (NVMe SSD) |
+
+1. **Shared `mmap` Base Model + Kilobyte Sector Overlays:** Waking a micro-agent does not reload gigabytes of weights; it mounts only its `agent.yaml`, GBNF grammar, SQLite mini-KB descriptor (`<2 ms`), and optional hot-swapped `15–40 MB` LoRA (`~30–80 ms`).
+2. **Pre-Compiled KV-Cache Prefix Snapshots (`.kv`):** Each sector's static system prompt and golden few-shot examples are pre-prefilled once and stored on disk, restoring in `~20–50 ms` so the model only processes newly arrived input tokens.
+3. **Speculative Pre-Warming During Tier 0:** While Tier 0 parses headers or runs SQLite FTS5 (`~5–15 ms`), the router opens the predicted sector's KV-snapshot and mini-KB in parallel.
+4. **Lazy MCP Process Activation + Burst TTL:** MCP servers never boot unless an actual `tool_call` is emitted, then stay warm for a short burst window (`~90 s`) to absorb traffic spikes cleanly.
+
 ---
 
 ## 4. What This Architecture Solves

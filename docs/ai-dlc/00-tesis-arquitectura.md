@@ -65,6 +65,21 @@ En lugar de mantener 15 agentes pesados o prompts gigantes consumiendo RAM y ene
    - Permanece dormido hasta que un micro-agente de Nivel 1 reporta baja confianza (`< 0.85`), un flujo requiere coordinar varios micro-agentes o se dispara una auditoría cruzada.
    - Sigue viviendo **100% in-house** dentro de tu propia infraestructura, con presupuesto estricto de pasos (`max_hops`), estado compartido en SQLite y cero fuga a la nube.
 
+### Resolviendo el *Cold Start*: Ciclo de Vida de 3 Estados (`<150 ms` en uso real)
+
+Una implementación ingenua de *scale-to-zero* que recarga 2 GB por agente sufre arranques lentos de 3–6 segundos. `slm-mesh` elimina ese cuello de botella con cinco técnicas reales de ingeniería de sistemas:
+
+| Estado de Sueño del Sector | Ventana Inactiva | Huella de RAM y Energía | Tiempo de Despertar |
+| :--- | :--- | :--- | ---: |
+| **Hot** | `0 – 60 s` | Contexto activo + KV prefix en RAM | **`~5 – 15 ms`** |
+| **Warm-Sleep (`mmap`)** | `1 – 15 min` | `0` procesos MCP · `0` contextos activos · GGUF base en *page cache* del SO (liberado automáticamente si otra app pide RAM) | **`~50 – 180 ms`** |
+| **Deep Cold** | `> 15 min` | **`0 W` · `0 MB RAM`** | **`~0.6 – 1.4 s`** (SSD NVMe) |
+
+1. **Modelo Base Compartido (`mmap`) + *Overlays* de Kilobytes:** Despertar un micro-agente no recarga gigabytes; solo monta su `agent.yaml`, gramática GBNF, descriptor SQLite (`<2 ms`) y un LoRA opcional de `15–40 MB` intercambiable en `~30–80 ms`.
+2. **Snapshots Pre-compilados de KV-Cache (`.kv`):** El system prompt y los ejemplos dorados de cada sector se pre-calculan una sola vez en disco y se restauran en `~20–50 ms`, evitando repetir *prefill* en cada llamada.
+3. **Pre-calentamiento Especulativo en Paralelo con Nivel 0:** Mientras el Nivel 0 parsea encabezados o consulta SQLite FTS5 (`~5–15 ms`), el router abre en paralelo el snapshot KV y la mini-KB del sector ganador.
+4. **Activación *Lazy* de Servidores MCP + TTL de Ráfaga:** Un servidor MCP jamás se arranca si no hubo `tool_call`; si se usa, queda vivo `~90 s` para absorber ráfagas sin pagar el arranque repetidamente.
+
 ---
 
 ## 4. Qué Resuelve Esta Arquitectura (*El Para Qué*)

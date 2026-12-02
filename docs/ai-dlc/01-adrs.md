@@ -21,8 +21,13 @@
 - **Context:** `slm-mesh` exists to prove that decomposing routine operations into specialized local micro-agents reduces energy, cooling water, hardware demand, and recurring token cost by 1–2 orders of magnitude.
 - **Decision:** Every inference call emits standardized latency (`ttftMs`, `tokensPerSec`) and conservative, documented energy-delta estimates (`localWh` vs. `frontierCloudWh`) using open physics-based assumptions.
 
-## ADR-005 · Cognitive Load Balancer & Scale-to-Zero Dormant Sectors
+## ADR-005 · Cognitive Load Balancer, Scale-to-Zero & Sub-150ms Cold-Start Lifecycle
 - **Status:** Accepted (Scheduled for Bolt 3)
-- **Context:** Keeping multiple specialized agents, prompts, mini-KBs, and MCP child processes resident in memory saturates 8–16 GB corporate laptops and wastes idle power.
-- **Decision:** Route incoming events through a tiered **Cognitive Load Balancer** (`Tier 0 Deterministic Fast-Path` → `Tier 1 Wake-on-Skill 1B–4B Micro-Agent Sectors` → `Tier 2 Compact Local Orchestrator`). Dormant sectors stay powered off on disk (`0 W`, `0 MB RAM`, `0` running MCP processes) until matched, share a single base GGUF weight with hot-swappable tiny overlays (prompt + mini-KB + GBNF schema + optional LoRA), and automatically evict back to idle after a configurable TTL.
-- **Consequences:** Enables **System-Level Sparse Activation (Agentic MoE)** on ordinary office hardware: dozens of specialized micro-agents can be installed on a single machine while waking only the exact sector required for each request.
+- **Context:** Keeping multiple specialized agents, prompts, mini-KBs, and MCP child processes resident in memory saturates 8–16 GB corporate laptops and wastes idle power — yet naive cold-starting a 2 GB model per agent takes 3–6 seconds and ruins UX.
+- **Decision:** Route incoming events through a tiered **Cognitive Load Balancer** (`Tier 0 Deterministic Fast-Path` → `Tier 1 Wake-on-Skill 1B–4B Micro-Agent Sectors` → `Tier 2 Compact Local Orchestrator`) backed by a **3-State Sleep Lifecycle** and five cold-start optimizations:
+  1. **Single Shared `mmap` Base SLM + KB Overlays:** All dormant micro-agents share one quantized `3B–4B` GGUF mapped via OS `mmap`; waking a sector only loads kilobytes (`agent.yaml` + GBNF grammar + SQLite fd + optional 15–40 MB hot-swapped LoRA in `~30–80 ms`).
+  2. **Pre-Compiled KV-Cache Prefix Snapshots:** Each micro-agent's static system prompt + golden few-shot examples are pre-prefilled once and persisted to disk (`.kv`), restoring in `~20–50 ms` with zero repeated prefill.
+  3. **3-State Lifecycle:** `Hot` (`0–60s` idle, `~5–15 ms` wake) → `Warm-Sleep` (`1–15m` idle, `0` MCP processes / `0` active contexts, OS page-cache `mmap`, `~50–180 ms` wake) → `Deep Cold` (`>15m` idle, `0 W` / `0 MB RAM`, `~0.6–1.4 s` NVMe wake).
+  4. **Speculative Parallel Pre-Warming:** While Tier 0 parses headers/SQLite FTS5 (`~5–15 ms`), the router opens the winning sector's KV-snapshot and mini-KB in parallel.
+  5. **Lazy MCP Activation with Burst TTL:** MCP child servers never spawn unless a `tool_call` is actually emitted, then remain warm for a short burst TTL (`~90 s`).
+- **Consequences:** Enables **System-Level Sparse Activation (Agentic MoE)** on ordinary 8–16 GB office hardware with sub-150ms practical wake latency and genuine `0 W / 0 MB` deep-idle footprint.
