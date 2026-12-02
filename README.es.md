@@ -84,7 +84,7 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 
 - [x] **Bolt 1 · Runtime Providers, Telemetría *Green Compute* y CLI Doctor** *(publicado)*
 - [x] **Bolt 2 · Base de Conocimiento Híbrida Air-Gapped (`node:sqlite` FTS5 + Vectores `Int8` + RRF + `eval`)** *(publicado)*
-- [ ] **Bolt 3 · Balanceador Cognitivo, Sectores Dormidos *Scale-to-Zero*, Orquestador y Exportación LoRA JSONL**
+- [x] **Bolt 3 · Balanceador Cognitivo, Sectores *Scale-to-Zero* de 3 Estados, Orquestador y Exportación LoRA JSONL** *(publicado)*
 - [ ] **Bolt 4 · Cliente MCP Nativo (`stdio` + Streamable HTTP) y *Tool Firewall* RBAC**
 - [ ] **Bolt 5 · Studio UI Local Dark-Mode (`:4100`) y Release v0.1.0**
 
@@ -92,7 +92,7 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 
 ## Inicio Rápido (Node 22.6+ / Node 24)
 
-Cero bloat de npm para probar Bolt 1 y Bolt 2:
+Cero bloat de npm para probar Bolt 1, Bolt 2 y Bolt 3:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
@@ -107,7 +107,10 @@ npm run demo:runtime
 # Demo de Base de Conocimiento Híbrida Air-Gapped (SQLite FTS5 español + vectores Int8 + RRF + eval)
 npm run demo:kb
 
-# Suite completa de pruebas unitarias (Bolt 1 + Bolt 2)
+# Demo del Balanceador Cognitivo (Tier 0/1/2 + Scale-to-Zero de 3 estados + exportación LoRA JSONL)
+npm run demo:mesh
+
+# Suite completa de pruebas unitarias (15/15 en verde)
 npm test
 ```
 
@@ -120,6 +123,7 @@ npm test
 - **Modelo de Amenazas (CISO):** [`docs/ai-dlc/02-threat-model.md`](./docs/ai-dlc/02-threat-model.md)
 - **Especificación Bolt 1:** [`docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md`](./docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md)
 - **Especificación Bolt 2:** [`docs/ai-dlc/bolts/bolt-02-hybrid-kb.md`](./docs/ai-dlc/bolts/bolt-02-hybrid-kb.md)
+- **Especificación Bolt 3:** [`docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md`](./docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md)
 
 ---
 

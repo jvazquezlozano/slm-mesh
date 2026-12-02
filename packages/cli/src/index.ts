@@ -2,10 +2,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  CognitiveLoadBalancer,
   DeterministicHashEmbedder,
   MockSlmProvider,
   OnnxInt8Embedder,
   SqliteHybridKb,
+  SqliteTraceStore,
   runDoctor,
   type EmbeddingProvider,
   type KbEvalCase,
@@ -258,6 +260,196 @@ async function cmdDemoKb() {
   }
 }
 
+async function cmdExportLora(flags: Record<string, string | boolean>) {
+  const dbPath = path.resolve(typeof flags.db === 'string' ? flags.db : '.slm-mesh/traces.sqlite');
+  const outPath = typeof flags.out === 'string' ? path.resolve(flags.out) : undefined;
+  const sectorId = typeof flags.sector === 'string' ? flags.sector : undefined;
+  const onlyApproved = flags['include-unapproved'] ? false : true;
+  const minConfidence = typeof flags['min-confidence'] === 'string' ? Number(flags['min-confidence']) : 0.85;
+
+  const store = new SqliteTraceStore(dbPath);
+  try {
+    const jsonl = store.exportLoraJsonl({ sectorId, onlyApproved, minConfidence });
+    const count = jsonl ? jsonl.split('\n').length : 0;
+    if (outPath) {
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, jsonl ? `${jsonl}\n` : '', 'utf8');
+      console.log(`Exported ${count} in-house ChatML LoRA records -> ${outPath}`);
+    } else {
+      console.log(`\n=== slm-mesh export-lora (${count} records · MLX/Unsloth ChatML JSONL) ===\n`);
+      console.log(jsonl || '(no matching traces yet)');
+    }
+  } finally {
+    store.close();
+  }
+}
+
+async function cmdDemoMesh() {
+  console.log('\n=== slm-mesh demo-mesh (Cognitive Load Balancer + Scale-to-Zero + LoRA Export) ===\n');
+  const kb = new SqliteHybridKb({ dbPath: ':memory:' });
+  const traceStore = new SqliteTraceStore(':memory:');
+  try {
+    await kb.ingestText(
+      'compliance/anexo13.md',
+      '# Política de Continuidad y Penalizaciones\n\nTodo proveedor crítico debe comprometer un SLA mínimo de 99.5% y notificación de incidentes en menos de 4 horas.',
+    );
+    await kb.ingestText(
+      'mail/triage-rules.md',
+      '# Reglas de Triage de Correo\n\nCorreos de facturación o CFDI van a Finanzas con prioridad media; incidentes de seguridad van a CISO con prioridad crítica.',
+    );
+
+    const tier1 = new MockSlmProvider({
+      model: 'nemotron-bolt-e4b-q4 (sim)',
+      chunkDelayMs: 2,
+      responder: (req) => {
+        const last = req.messages[req.messages.length - 1]?.content ?? '';
+        if (last.includes('cláusula ambigua')) {
+          return JSON.stringify({ compliant: false, risk: 'high', confidence: 0.62, summary: 'Requiere revisión de orquestador' });
+        }
+        return JSON.stringify({
+          intent: 'billing_cfdi',
+          priority: 'medium',
+          owner: 'finanzas',
+          confidence: 0.94,
+        });
+      },
+    });
+
+    const tier2 = new MockSlmProvider({
+      model: 'local-orchestrator-14b (sim)',
+      chunkDelayMs: 3,
+      responder: () =>
+        JSON.stringify({
+          compliant: false,
+          risk: 'high',
+          confidence: 0.95,
+          summary: 'Incumple SLA 99.5% y notificación <4h [compliance/anexo13.md#0]; escalar remediación.',
+        }),
+    });
+
+    const lb = new CognitiveLoadBalancer({
+      tier1Provider: tier1,
+      tier2Provider: tier2,
+      kb,
+      traceStore,
+      maxHops: 4,
+    });
+
+    // Register 5 corporate sectors — all start deep-cold (0 W / 0 MB)
+    lb.registerSector({
+      id: 'invoice-check',
+      role: 'Deterministic CFDI XML & RFC validator',
+      systemPrompt: 'Valida CFDI en JSON estricto.',
+      triggers: ['xml', 'cfdi', 'rfc'],
+      tier0Rules: [
+        {
+          id: 'missing-rfc',
+          description: 'Reject invoice missing RFC immediately without waking any LLM',
+          evaluate: (inp) =>
+            inp.text.toLowerCase().includes('sin rfc')
+              ? {
+                  matched: true,
+                  output: { valid: false, reason: 'RFC faltante en XML CFDI', confidence: 1 },
+                  reason: 'Tier 0 rejected invalid XML in <1 ms (0 LLM tokens, 0 sectors woken)',
+                }
+              : { matched: false },
+        },
+      ],
+      outputSchema: {
+        type: 'object',
+        required: ['valid', 'reason', 'confidence'],
+        properties: { valid: { type: 'boolean' }, reason: { type: 'string' }, confidence: { type: 'number' } },
+      },
+    });
+
+    lb.registerSector({
+      id: 'email-triage',
+      role: 'Corporate email triage micro-agent',
+      systemPrompt: 'Clasifica el correo corporativo en JSON estricto.',
+      triggers: ['correo', 'email', 'factura'],
+      kbSourcePrefix: 'mail/',
+      examples: [
+        {
+          user: 'Correo: Solicito factura CFDI de mi pago.',
+          assistantJson: { intent: 'billing_cfdi', priority: 'medium', owner: 'finanzas', confidence: 0.96 },
+        },
+      ],
+      loraPath: '~/.slm-mesh/loras/email-triage-22mb.gguf',
+      outputSchema: {
+        type: 'object',
+        required: ['intent', 'priority', 'owner', 'confidence'],
+        properties: {
+          intent: { type: 'string' },
+          priority: { type: 'string' },
+          owner: { type: 'string' },
+          confidence: { type: 'number' },
+        },
+      },
+    });
+
+    lb.registerSector({
+      id: 'compliance-auditor',
+      role: 'Regulatory contract compliance auditor',
+      systemPrompt: 'Audita cláusulas contractuales contra la mini-KB normativa en JSON estricto.',
+      triggers: ['contrato', 'cláusula', 'sla'],
+      kbSourcePrefix: 'compliance/',
+      confidenceThreshold: 0.85,
+      outputSchema: {
+        type: 'object',
+        required: ['compliant', 'risk', 'confidence', 'summary'],
+        properties: {
+          compliant: { type: 'boolean' },
+          risk: { type: 'string' },
+          confidence: { type: 'number' },
+          summary: { type: 'string' },
+        },
+      },
+    });
+
+    lb.registerSector({
+      id: 'hr-onboarding',
+      role: 'HR onboarding helper (stays dormant)',
+      systemPrompt: 'Responde dudas de onboarding.',
+      triggers: ['vacaciones', 'nomina'],
+      outputSchema: { type: 'object', required: ['answer'], properties: { answer: { type: 'string' } } },
+    });
+
+    lb.registerSector({
+      id: 'ciso-secops',
+      role: 'CISO incident triage (stays dormant)',
+      systemPrompt: 'Evalúa alertas de seguridad.',
+      triggers: ['cve', 'breach', 'phishing'],
+      outputSchema: { type: 'object', required: ['severity'], properties: { severity: { type: 'string' } } },
+    });
+
+    const t0 = 1_000_000;
+    const e1 = await lb.dispatch({ text: 'Factura XML CFDI recibida sin RFC del emisor.' }, t0);
+    const e2 = await lb.dispatch({ text: 'Correo de cliente solicitando factura y estatus de pago.' }, t0 + 1_000);
+    const e3 = await lb.dispatch({ text: 'Auditar contrato proveedor con cláusula ambigua de SLA.' }, t0 + 2_000);
+
+    console.log('1) Event 1 (Tier 0 Fast-Path):', JSON.stringify({ tier: e1.tier, sector: e1.sectorId, wake: e1.wakeStateBefore, output: e1.output, localWh: e1.telemetry.greenCompute.localWh }));
+    console.log('2) Event 2 (Tier 1 Wake-on-Skill):', JSON.stringify({ tier: e2.tier, sector: e2.sectorId, wakeFrom: e2.wakeStateBefore, citations: e2.citations, output: e2.output, savedPct: e2.telemetry.greenCompute.energySavedPct }));
+    console.log('3) Event 3 (Tier 2 Escalation):', JSON.stringify({ tier: e3.tier, sector: e3.sectorId, escalated: e3.escalatedFromTier1, citations: e3.citations, output: e3.output }));
+
+    console.log('\nSector States Right After Dispatch (notice hr-onboarding & ciso-secops stayed deep-cold at 0 MB):');
+    for (const st of lb.lifecycle.snapshot()) {
+      console.log(`  - ${st.id.padEnd(20)} state=${st.state.padEnd(11)} ram=${String(st.estimatedRamMb).padStart(2)} MB  wakes=${st.wakeCount}  lora=${st.loraLoaded}`);
+    }
+
+    const sweepWarm = lb.lifecycle.sweep(t0 + 120_000);
+    const sweepCold = lb.lifecycle.sweep(t0 + 1_200_000);
+    console.log('\nTTL Sleep Sweeps:', JSON.stringify({ after2m: sweepWarm.cooledToWarmSleep, after20m: sweepCold.cooledToDeepCold, finalDeepCold: sweepCold.deepColdCount }));
+
+    const loraJsonl = traceStore.exportLoraJsonl({ onlyApproved: true, minConfidence: 0.85 });
+    console.log(`\nIn-House LoRA JSONL Export (${loraJsonl.split('\n').length} approved records ready for MLX/Unsloth):`);
+    console.log(loraJsonl.split('\n')[0]);
+    console.log('\nGreen Compute Summary:', JSON.stringify(traceStore.energySummary()));
+  } finally {
+    kb.close();
+    traceStore.close();
+  }
+}
+
 const [, , cmd, ...restArgs] = process.argv;
 const { positional, flags } = parseFlags(restArgs);
 
@@ -275,6 +467,10 @@ if (cmd === 'doctor') {
   await cmdEval(positional[0], flags);
 } else if (cmd === 'demo-kb') {
   await cmdDemoKb();
+} else if (cmd === 'demo-mesh') {
+  await cmdDemoMesh();
+} else if (cmd === 'export-lora') {
+  await cmdExportLora(flags);
 } else {
   console.log(`slm-mesh v0.1.0 — Local Sovereign Micro-Agent & Hybrid KB Framework
 
@@ -283,8 +479,10 @@ Commands:
   slm-mesh init [dir]                     Scaffold starter mesh.yaml and micro-agent spec
   slm-mesh demo-runtime                   Run streaming + JSON-Schema + Green-Compute telemetry smoke check
   slm-mesh demo-kb                        Run air-gapped Hybrid KB (SQLite FTS5 + Int8 vectors + RRF + eval) demo
+  slm-mesh demo-mesh                      Run Cognitive Load Balancer (Tier 0/1/2 + Scale-to-Zero + LoRA export) demo
   slm-mesh ingest <dir> [--db <path>]     Ingest .md/.txt/.json files into local SQLite Hybrid KB (SHA-256 dedupe)
   slm-mesh query "<text>" [--db <path>]   Query Hybrid KB with citations and RRF scores
   slm-mesh eval <golden.json>             Measure Recall@K, MRR, and HitRate@1 on a golden dataset
+  slm-mesh export-lora [--out file.jsonl] Export approved in-house traces to MLX/Unsloth ChatML JSONL
 `);
 }
