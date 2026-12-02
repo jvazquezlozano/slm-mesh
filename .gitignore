@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.slm-mesh/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.gguf
+.env
+.env.*
+.DS_Store
+coverage/
