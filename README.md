@@ -85,14 +85,14 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 - [x] **Bolt 1 · Runtime Providers, Green-Compute Telemetry & CLI Doctor** *(shipped)*
 - [x] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + `Int8` Vectors + RRF + `eval`)** *(shipped)*
 - [x] **Bolt 3 · Cognitive Load Balancer, 3-State Scale-to-Zero Sectors, Pipeline Orchestrator & LoRA JSONL Export** *(shipped)*
-- [ ] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP) & CISO RBAC Tool Firewall**
+- [x] **Bolt 4 · Native MCP Client (`stdio` + Streamable HTTP, Lazy Burst TTL) & CISO 5-Layer RBAC Tool Firewall** *(shipped)*
 - [ ] **Bolt 5 · Local Dark-Mode Studio UI (`:4100`) & v0.1.0 Release**
 
 ---
 
 ## Quick Start (Node 22.6+ / Node 24)
 
-Zero external npm bloat required to test Bolt 1, Bolt 2 & Bolt 3:
+Zero external npm bloat required to test Bolt 1–4:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
@@ -110,7 +110,10 @@ npm run demo:kb
 # Run Cognitive Load Balancer demo (Tier 0/1/2 + 3-state Scale-to-Zero + in-house LoRA JSONL export)
 npm run demo:mesh
 
-# Run full unit test suite (15/15 passing)
+# Run Lazy stdio MCP + CISO 5-layer RBAC Tool Firewall demo (blocks RBAC, path traversal, SSRF + redacts secrets)
+npm run demo:mcp
+
+# Run full unit & security test suite (19/19 passing)
 npm test
 ```
 
@@ -124,6 +127,7 @@ npm test
 - **Bolt 1 Spec:** [`docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md`](./docs/ai-dlc/bolts/bolt-01-runtime-and-cli.md)
 - **Bolt 2 Spec:** [`docs/ai-dlc/bolts/bolt-02-hybrid-kb.md`](./docs/ai-dlc/bolts/bolt-02-hybrid-kb.md)
 - **Bolt 3 Spec:** [`docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md`](./docs/ai-dlc/bolts/bolt-03-cognitive-load-balancer-and-agents.md)
+- **Bolt 4 Spec:** [`docs/ai-dlc/bolts/bolt-04-mcp-and-tool-firewall.md`](./docs/ai-dlc/bolts/bolt-04-mcp-and-tool-firewall.md)
 
 ---
 

@@ -11,7 +11,8 @@
     "doctor": "node packages/cli/src/index.ts doctor",
     "demo:runtime": "node packages/cli/src/index.ts demo-runtime",
     "demo:kb": "node packages/cli/src/index.ts demo-kb",
-    "demo:mesh": "node packages/cli/src/index.ts demo-mesh"
+    "demo:mesh": "node packages/cli/src/index.ts demo-mesh",
+    "demo:mcp": "node packages/cli/src/index.ts demo-mcp"
   },
   "keywords": [
     "slm",

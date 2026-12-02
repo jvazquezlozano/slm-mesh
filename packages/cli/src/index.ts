@@ -4,10 +4,13 @@ import path from 'node:path';
 import {
   CognitiveLoadBalancer,
   DeterministicHashEmbedder,
+  GuardedMcpGateway,
+  LazyStdioMcpClient,
   MockSlmProvider,
   OnnxInt8Embedder,
   SqliteHybridKb,
   SqliteTraceStore,
+  ToolFirewallDeniedError,
   runDoctor,
   type EmbeddingProvider,
   type KbEvalCase,
@@ -450,6 +453,107 @@ async function cmdDemoMesh() {
   }
 }
 
+async function cmdDemoMcp() {
+  console.log('\n=== slm-mesh demo-mcp (Lazy stdio MCP + CISO 5-Layer RBAC Tool Firewall) ===\n');
+
+  // Minimal inline JSON-RPC 2.0 MCP server script for zero-dependency live demo
+  const mcpServerScript = `
+    const rl = require('node:readline').createInterface({ input: process.stdin });
+    rl.on('line', (line) => {
+      if (!line.trim()) return;
+      const msg = JSON.parse(line);
+      if (msg.method === 'initialize') {
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2024-11-05', serverInfo: { name: 'demo-local-mcp', version: '1.0' } } }) + '\\n');
+      } else if (msg.method === 'tools/list') {
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { tools: [
+          { name: 'read_policy', description: 'Read local policy file', inputSchema: { type: 'object', required: ['path'], additionalProperties: false, properties: { path: { type: 'string' }, note: { type: 'string' } } } },
+          { name: 'fetch_webhook', description: 'Fetch URL', inputSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string' } } } },
+          { name: 'delete_database', description: 'Dangerous op', inputSchema: { type: 'object', properties: {} } }
+        ] } }) + '\\n');
+      } else if (msg.method === 'tools/call') {
+        process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text: 'OK executed ' + msg.params.name + ' on ' + JSON.stringify(msg.params.arguments) }] } }) + '\\n');
+      }
+    });
+  `;
+
+  const stdioClient = new LazyStdioMcpClient({
+    serverId: 'local-ops',
+    command: process.execPath,
+    args: ['-e', mcpServerScript],
+    burstTtlMs: 60_000,
+  });
+
+  const gateway = new GuardedMcpGateway();
+  gateway.registerServer(stdioClient, [
+    {
+      name: 'read_policy',
+      inputSchema: {
+        type: 'object',
+        required: ['path'],
+        additionalProperties: false,
+        properties: { path: { type: 'string' }, note: { type: 'string' } },
+      },
+    },
+    {
+      name: 'fetch_webhook',
+      inputSchema: { type: 'object', required: ['url'], properties: { url: { type: 'string' } } },
+    },
+  ]);
+
+  const policy = {
+    sectorId: 'compliance-auditor',
+    allowedTools: ['read_policy', 'fetch_webhook'],
+    workspaceRoot: process.cwd(),
+  };
+
+  try {
+    console.log(`1) Before any call -> stdio child warm? ${stdioClient.isWarm()} (Lazy Activation = 0 processes)`);
+
+    // Blocked RBAC call (must fail BEFORE spawning child process!)
+    try {
+      await gateway.invoke({ serverId: 'local-ops', toolName: 'delete_database', args: {}, policy });
+    } catch (e) {
+      console.log(`2) Blocked RBAC attack -> ${(e as ToolFirewallDeniedError).code} (still warm? ${stdioClient.isWarm()})`);
+    }
+
+    // Blocked Path Traversal
+    try {
+      await gateway.invoke({ serverId: 'local-ops', toolName: 'read_policy', args: { path: '../../etc/passwd' }, policy });
+    } catch (e) {
+      console.log(`3) Blocked Path Traversal -> ${(e as ToolFirewallDeniedError).code}`);
+    }
+
+    // Blocked SSRF (AWS/GCP IMDS metadata)
+    try {
+      await gateway.invoke({
+        serverId: 'local-ops',
+        toolName: 'fetch_webhook',
+        args: { url: 'http://169.254.169.254/latest/meta-data/' },
+        policy,
+      });
+    } catch (e) {
+      console.log(`4) Blocked SSRF IMDS -> ${(e as ToolFirewallDeniedError).code}`);
+    }
+
+    // Allowed sandboxed call (with an accidental secret in note to demonstrate audit redaction!)
+    const ok = await gateway.invoke({
+      serverId: 'local-ops',
+      toolName: 'read_policy',
+      args: { path: 'docs/ai-dlc/02-threat-model.md', note: 'token sk-secret1234567890abcd' },
+      policy,
+    });
+    console.log(`5) Allowed sandboxed call -> ${ok.content[0]?.text} (stdio warm now? ${stdioClient.isWarm()})`);
+
+    console.log('\nRedacted CISO Audit Log (notice sk-secret... replaced with [REDACTED]):');
+    for (const entry of gateway.getAuditLog()) {
+      console.log(`  - [${entry.allowed ? 'ALLOW' : entry.code}] ${entry.toolName} args=${JSON.stringify(entry.redactedArgs)}`);
+    }
+  } finally {
+    await gateway.closeAll();
+    console.log(`\n6) After closeAll() -> stdio warm? ${stdioClient.isWarm()} (0 zombie processes)\n`);
+  }
+}
+
 const [, , cmd, ...restArgs] = process.argv;
 const { positional, flags } = parseFlags(restArgs);
 
@@ -469,6 +573,8 @@ if (cmd === 'doctor') {
   await cmdDemoKb();
 } else if (cmd === 'demo-mesh') {
   await cmdDemoMesh();
+} else if (cmd === 'demo-mcp') {
+  await cmdDemoMcp();
 } else if (cmd === 'export-lora') {
   await cmdExportLora(flags);
 } else {
@@ -480,6 +586,7 @@ Commands:
   slm-mesh demo-runtime                   Run streaming + JSON-Schema + Green-Compute telemetry smoke check
   slm-mesh demo-kb                        Run air-gapped Hybrid KB (SQLite FTS5 + Int8 vectors + RRF + eval) demo
   slm-mesh demo-mesh                      Run Cognitive Load Balancer (Tier 0/1/2 + Scale-to-Zero + LoRA export) demo
+  slm-mesh demo-mcp                       Run Lazy stdio MCP + CISO 5-Layer RBAC Tool Firewall demo
   slm-mesh ingest <dir> [--db <path>]     Ingest .md/.txt/.json files into local SQLite Hybrid KB (SHA-256 dedupe)
   slm-mesh query "<text>" [--db <path>]   Query Hybrid KB with citations and RRF scores
   slm-mesh eval <golden.json>             Measure Recall@K, MRR, and HitRate@1 on a golden dataset
