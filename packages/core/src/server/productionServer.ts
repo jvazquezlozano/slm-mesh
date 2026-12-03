@@ -510,6 +510,90 @@ export async function startProductionServer(
         return;
       }
 
+      // In-House Training Lab API (`/v1/training/*`)
+      if (method === 'GET' && pathname === '/v1/training/traces') {
+        const traces = workspace.traceStore.listTraces({
+          sectorId: url.searchParams.get('sector') ?? undefined,
+          onlyEscalated: url.searchParams.get('onlyEscalated') === 'true',
+          onlyUnapproved: url.searchParams.get('onlyUnapproved') === 'true',
+          onlyApproved: url.searchParams.get('onlyApproved') === 'true',
+          limit: url.searchParams.get('limit') ? Number(url.searchParams.get('limit')) : 100,
+        });
+        sendJson(res, 200, { traces });
+        return;
+      }
+
+      const traceReviewMatch = pathname.match(/^\/v1\/training\/traces\/([^/]+)$/);
+      if (traceReviewMatch && method === 'PATCH') {
+        const traceId = decodeURIComponent(traceReviewMatch[1]);
+        const body = await readJsonBody(req);
+        const updated = workspace.traceStore.reviewTrace(traceId, {
+          approved: typeof body.approved === 'boolean' ? body.approved : undefined,
+          editedOutputJson:
+            body.editedOutputJson && typeof body.editedOutputJson === 'object'
+              ? (body.editedOutputJson as Record<string, unknown>)
+              : undefined,
+          feedbackNote: typeof body.feedbackNote === 'string' ? body.feedbackNote : undefined,
+        });
+        sendJson(res, updated ? 200 : 404, updated ?? { error: 'Trace not found' });
+        return;
+      }
+
+      const trainSectorMatch = pathname.match(
+        /^\/v1\/training\/sectors\/([^/]+)\/(bundle|feedback-proposal|graduation-candidates)$/,
+      );
+      if (trainSectorMatch && method === 'POST') {
+        const sectorId = decodeURIComponent(trainSectorMatch[1]);
+        const action = trainSectorMatch[2];
+        const sector = workspace.getConfig().sectors.find((s) => s.id === sectorId);
+        if (!sector) {
+          sendJson(res, 404, { error: `Sector "${sectorId}" not found` });
+          return;
+        }
+        const body = await readJsonBody(req);
+
+        if (action === 'bundle') {
+          const result = workspace.trainingLab.buildTrainingBundle(sector, {
+            targetBackend:
+              (body.targetBackend as 'mlx-lm' | 'unsloth-cuda' | 'openvino-int4' | 'onnx-mnr-embedder') ??
+              'mlx-lm',
+            baseModel:
+              typeof body.baseModel === 'string'
+                ? body.baseModel
+                : workspace.getConfig().runtime.tier1.model,
+            rank: typeof body.rank === 'number' ? body.rank : 16,
+            alpha: typeof body.alpha === 'number' ? body.alpha : 32,
+            epochs: typeof body.epochs === 'number' ? body.epochs : 3,
+            learningRate: typeof body.learningRate === 'number' ? body.learningRate : 2e-4,
+            minConfidence: typeof body.minConfidence === 'number' ? body.minConfidence : 0.85,
+            onlyApproved: body.onlyApproved !== false,
+          });
+          sendJson(res, 200, result);
+          return;
+        }
+
+        if (action === 'feedback-proposal') {
+          const proposal = workspace.trainingLab.proposeSkillImprovement({
+            sector,
+            traceId: String(body.traceId ?? ''),
+            humanFeedback: String(body.humanFeedback ?? ''),
+            correctedOutputJson: (body.correctedOutputJson as Record<string, unknown>) ?? {},
+          });
+          sendJson(res, 200, proposal);
+          return;
+        }
+
+        if (action === 'graduation-candidates') {
+          const candidates = await workspace.trainingLab.detectSymbolicGraduations({
+            sector,
+            minSupport: typeof body.minSupport === 'number' ? body.minSupport : 3,
+            minConsistencyPct: typeof body.minConsistencyPct === 'number' ? body.minConsistencyPct : 95,
+          });
+          sendJson(res, 200, { candidates });
+          return;
+        }
+      }
+
       if (method === 'GET' && pathname === '/v1/traces/export-lora') {
         const sectorId = url.searchParams.get('sector') ?? undefined;
         const minConfidence = url.searchParams.get('minConfidence')

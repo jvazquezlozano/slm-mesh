@@ -95,7 +95,7 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 - [x] **Bolt 5 · Studio UI Local Dark-Mode (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) y Release `v0.1.0`** *(publicado)*
 - [x] **Bolt 6 · Workspace Persistente Sin Hardcode (`mesh.json`), Extractores (`.csv/.html/.pdf`), Indexación Resumible Ante Apagones (Barra 10–100% CPU + ETA) y Extracción Nivel 0.5** *(publicado)*
 - [x] **Bolt 7 · API Headless de Producción (`slm-mesh serve` + Fachada OpenAI `/v1/chat/completions` + *TTL Reaper* en Background + Generador `systemd`/`launchd`)** *(publicado)*
-- [ ] **Bolt 8 · *In-House Training Lab* (Síntesis Teacher `colibri`, *Data Augmentation*, Cola HITL, Bundles LoRA y Compuerta A/B)**
+- [x] **Bolt 8 · *In-House Training Lab* (Síntesis Teacher `colibri`, *Data Augmentation* en 4 Ejes, Cola HITL, Bundles `mlx-lm`/`Unsloth`/`OpenVINO`/`ONNX`, Compuerta A/B y Graduación Neuro-Simbólica)** *(publicado)*
 - [ ] **Bolt 9 · Studio UI Modular Sin Hardcode `v0.2.0` (Runtime · KB · Constructor de Sectores · Training Lab · Pipelines · MCP)**
 
 ---

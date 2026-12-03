@@ -25,6 +25,7 @@ import {
   LazyStdioMcpClient,
   StreamableHttpMcpClient,
 } from '../mcp/index.ts';
+import { InHouseTrainingLab } from '../training/index.ts';
 import type {
   KbWorkspaceConfig,
   McpServerConfigEntry,
@@ -172,6 +173,7 @@ export class WorkspaceManager {
   kb: SqliteHybridKb;
   ingestionQueue: AsyncIngestionQueue;
   traceStore: SqliteTraceStore;
+  trainingLab: InHouseTrainingLab;
   loadBalancer: CognitiveLoadBalancer;
   mcpGateway: GuardedMcpGateway;
 
@@ -200,6 +202,11 @@ export class WorkspaceManager {
       checkpointDbPath: path.join(this.stateDir, 'ingestion.sqlite'),
     });
     this.traceStore = new SqliteTraceStore(this.tracesDbPath);
+    this.trainingLab = new InHouseTrainingLab({
+      trainingRootDir: path.join(this.stateDir, 'training'),
+      traceStore: this.traceStore,
+      kb: this.kb,
+    });
     this.mcpGateway = new GuardedMcpGateway();
     this.loadBalancer = this.createLoadBalancer();
     this.hydrateMcpServers();

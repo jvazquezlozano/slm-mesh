@@ -95,7 +95,7 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 - [x] **Bolt 5 · Local Dark-Mode Studio UI (`127.0.0.1:4100`, Zero-Bloat Air-Gapped) & `v0.1.0` Release** *(shipped)*
 - [x] **Bolt 6 · Zero-Hardcode Persistent Workspace (`mesh.json`), Pluggable Extractors (`.csv/.html/.pdf`), Crash-Safe Resumable Indexing (10–100% CPU Slider + ETA) & Tier 0.5 Single-Pass Extraction** *(shipped)*
 - [x] **Bolt 7 · Headless Production API (`slm-mesh serve` + OpenAI `/v1/chat/completions` Facade + Background TTL Reaper + `systemd`/`launchd` Generator)** *(shipped)*
-- [ ] **Bolt 8 · In-House Training Lab (Offline `colibri` Teacher Synthesis, Data Augmentation, HITL Queue, LoRA Bundles & A/B Gate)**
+- [x] **Bolt 8 · In-House Training Lab (Offline `colibri` Teacher Synthesis, 4-Axis Data Augmentation, HITL Queue, `mlx-lm`/`Unsloth`/`OpenVINO`/`ONNX` Bundles, A/B Gate & Neuro-Symbolic Graduation)** *(shipped)*
 - [ ] **Bolt 9 · Zero-Hardcode Modular Studio UI `v0.2.0` (Runtime · KB · Sector Builder · Training Lab · Pipelines · MCP)**
 
 ---
