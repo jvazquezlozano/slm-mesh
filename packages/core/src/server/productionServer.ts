@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { randomUUID, timingSafeEqual } from 'node:crypto';
@@ -212,6 +213,45 @@ export async function startProductionServer(
       if (method === 'PUT' && pathname === '/v1/workspace/kb') {
         const body = await readJsonBody(req);
         const updated = workspace.updateKbConfig(body as Partial<KbWorkspaceConfig>);
+        sendJson(res, 200, redactWorkspaceConfig(updated));
+        return;
+      }
+
+      // Optional external starter templates (`templates/*.json` — never hardcoded in engine!)
+      if (method === 'GET' && pathname === '/v1/templates') {
+        const templatesDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../../templates');
+        const list: Array<{ id: string; name: string; description: string; sectorCount: number }> = [];
+        if (fs.existsSync(templatesDir)) {
+          for (const file of fs.readdirSync(templatesDir).sort()) {
+            if (!file.endsWith('.json')) continue;
+            const parsed = JSON.parse(fs.readFileSync(path.join(templatesDir, file), 'utf8')) as WorkspaceConfig;
+            list.push({
+              id: file.replace(/\.json$/, ''),
+              name: parsed.name,
+              description: parsed.description ?? '',
+              sectorCount: parsed.sectors?.length ?? 0,
+            });
+          }
+        }
+        sendJson(res, 200, { templates: list });
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/v1/workspace/template') {
+        const body = await readJsonBody(req);
+        const templateId = String(body.templateId ?? '').replace(/[^a-z0-9_-]/gi, '');
+        if (!templateId) {
+          sendJson(res, 400, { error: 'Field "templateId" is required' });
+          return;
+        }
+        const templatesDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../../../templates');
+        const tplPath = path.join(templatesDir, `${templateId}.json`);
+        if (!fs.existsSync(tplPath)) {
+          sendJson(res, 404, { error: `Template "${templateId}" not found` });
+          return;
+        }
+        const parsed = JSON.parse(fs.readFileSync(tplPath, 'utf8')) as WorkspaceConfig;
+        const updated = await workspace.applyTemplateConfig(parsed);
         sendJson(res, 200, redactWorkspaceConfig(updated));
         return;
       }

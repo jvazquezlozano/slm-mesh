@@ -1,6 +1,6 @@
 {
   "name": "slm-mesh",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local-first, sovereign, energy-efficient Micro-Agent & Hybrid Knowledge Base framework powered by embedded Small Language Models (SLMs), SQLite FTS5 + ONNX embeddings, and RBAC-guarded MCPs.",
   "type": "module",
   "bin": {

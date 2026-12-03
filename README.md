@@ -86,7 +86,7 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 
 ---
 
-## Build Status (AI-DLC Bolts — `v0.1.0` Complete)
+## Build Status (AI-DLC Bolts — `v0.2.0` Complete)
 
 - [x] **Bolt 1 · Runtime Providers, Green-Compute Telemetry & CLI Doctor** *(shipped)*
 - [x] **Bolt 2 · Air-Gapped Hybrid KB (`node:sqlite` FTS5 + `Int8` Vectors + RRF + `eval`)** *(shipped)*
@@ -96,45 +96,39 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 - [x] **Bolt 6 · Zero-Hardcode Persistent Workspace (`mesh.json`), Pluggable Extractors (`.csv/.html/.pdf`), Crash-Safe Resumable Indexing (10–100% CPU Slider + ETA) & Tier 0.5 Single-Pass Extraction** *(shipped)*
 - [x] **Bolt 7 · Headless Production API (`slm-mesh serve` + OpenAI `/v1/chat/completions` Facade + Background TTL Reaper + `systemd`/`launchd` Generator)** *(shipped)*
 - [x] **Bolt 8 · In-House Training Lab (Offline `colibri` Teacher Synthesis, 4-Axis Data Augmentation, HITL Queue, `mlx-lm`/`Unsloth`/`OpenVINO`/`ONNX` Bundles, A/B Gate & Neuro-Symbolic Graduation)** *(shipped)*
-- [ ] **Bolt 9 · Zero-Hardcode Modular Studio UI `v0.2.0` (Runtime · KB · Sector Builder · Training Lab · Pipelines · MCP)**
+- [x] **Bolt 9 · Zero-Hardcode Modular Studio UI `v0.2.0` (6 Views: Overview · Runtime · KB & Resumable Indexer · Sector Builder · Training Lab · MCP & CISO) & `v0.2.0` Release** *(shipped)*
 
 ---
 
-## Local Dark-Mode Studio UI (`npm run studio`)
+## Local Dark-Mode Studio UI & Production Server (`v0.2.0` · Zero Hardcode)
 
-Launch the 100% air-gapped control plane bound strictly to `127.0.0.1:4100` (zero external CDNs, strict CSP, live sector sleep monitor, Cognitive Load Balancer playground, Hybrid KB search, CISO Tool Firewall probe, and 1-click LoRA JSONL export):
+Boot a clean persistent workspace (`mesh.json` + `.slm-mesh/*.sqlite`) — 0% hardcoded to any vertical. Create sectors visually for Marketing, Support, Finance, DevOps, or Healthcare, index local/network folders with a live **10%–100% CPU resource slider**, curate HITL traces, generate offline LoRA/OpenVINO bundles, and serve **`/v1/chat/completions`** directly:
 
-![slm-mesh Local Dark-Mode Studio UI](./docs/assets/studio-ui-preview.png)
+![slm-mesh Zero-Hardcode Modular Studio UI v0.2.0](./docs/assets/studio-ui-preview.png)
 
 ---
 
 ## Quick Start (Node 22.6+ / Node 24)
 
-Zero external npm bloat required — `0` third-party dependencies in `package.json`:
+Zero external npm bloat required — **`0` third-party dependencies in `package.json`**:
 
 ```bash
 git clone https://github.com/jvazquezlozano/slm-mesh.git
 cd slm-mesh
 
-# Launch the local air-gapped Dark-Mode Studio UI at http://127.0.0.1:4100
-npm run studio
+# 1. Initialize a clean persistent workspace (or pick --template marketing|support|devops)
+node packages/cli/src/index.ts init ./my-workspace --template blank
 
-# Check local hardware, Node 24 native SQLite FTS5, GGUF cache, and local servers
-npm run doctor
+# 2. Launch the Zero-Hardcode Modular Studio + /v1/* Production API at http://127.0.0.1:4100
+node packages/cli/src/index.ts serve --workspace ./my-workspace
 
-# Run streaming + GBNF JSON Schema + Green Compute telemetry smoke test
-npm run demo:runtime
+# Or run headless API only (exposes OpenAI-compatible /v1/chat/completions + /v1/models)
+node packages/cli/src/index.ts serve --workspace ./my-workspace --headless
 
-# Run air-gapped Hybrid KB demo (SQLite FTS5 Spanish accent-folding + Int8 vectors + RRF + eval)
-npm run demo:kb
+# Generate a hardened Linux systemd or macOS launchd daemon file
+node packages/cli/src/index.ts service-file --workspace ./my-workspace
 
-# Run Cognitive Load Balancer demo (Tier 0/1/2 + 3-state Scale-to-Zero + in-house LoRA JSONL export)
-npm run demo:mesh
-
-# Run Lazy stdio MCP + CISO 5-layer RBAC Tool Firewall demo (blocks RBAC, path traversal, SSRF + redacts secrets)
-npm run demo:mcp
-
-# Run full unit, protocol & security test suite (21/21 passing)
+# Run full unit, protocol, training, and security test suite (32/32 passing)
 npm test
 ```
 

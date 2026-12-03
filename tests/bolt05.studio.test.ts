@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { startStudioServer } from '../packages/studio/src/index.ts';
 
-test('Studio server serves air-gapped dark-mode UI with strict security headers on 127.0.0.1', async () => {
-  const studio = await startStudioServer({ port: 0, host: '127.0.0.1' });
+test('Studio v0.2.0 serves air-gapped modular UI with strict security headers and ZERO hardcoded sectors', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'slm-mesh-studio-'));
+  const studio = await startStudioServer({ workspaceDir: tmpDir, port: 0, host: '127.0.0.1', ttlSweepIntervalMs: 0 });
   try {
     const res = await fetch(`${studio.url}/`);
     assert.equal(res.status, 200);
@@ -12,112 +16,110 @@ test('Studio server serves air-gapped dark-mode UI with strict security headers 
     assert.ok((res.headers.get('content-security-policy') ?? '').includes("default-src 'self'"));
 
     const html = await res.text();
-    assert.ok(html.includes('slm-mesh Studio'));
-    assert.ok(html.includes('Scale-to-Zero Sector Monitor'));
+    assert.ok(html.includes('slm-mesh Studio v0.2.0'));
+    assert.ok(html.includes('Sector Builder (CRUD)'));
+    assert.ok(html.includes('In-House Training Lab'));
+
+    // Zero-hardcode invariant: clean workspace boots with 0 sectors and 0 docs
+    const metrics = (await (await fetch(`${studio.url}/v1/metrics`)).json()) as {
+      sectors: unknown[];
+      kbStats: { documentCount: number };
+    };
+    assert.equal(metrics.sectors.length, 0);
+    assert.equal(metrics.kbStats.documentCount, 0);
   } finally {
     await studio.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('Studio REST API runs Tier 0/1/2 dispatch, TTL sweep, Hybrid KB search, CISO firewall, and LoRA export', async () => {
-  const studio = await startStudioServer({ port: 0, host: '127.0.0.1' });
+test('Studio v0.2.0 loads external optional templates, runs Tier 0.5/1 dispatch, KB search, sweep, and Training bundle', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'slm-mesh-studio2-'));
+  const studio = await startStudioServer({ workspaceDir: tmpDir, port: 0, host: '127.0.0.1', ttlSweepIntervalMs: 0 });
   try {
-    // 1. Initial state: 5 sectors all deep-cold at 0 MB
-    const s0 = (await (await fetch(`${studio.url}/api/state`)).json()) as {
-      sectors: Array<{ id: string; state: string; estimatedRamMb: number }>;
-      kbStats: { documentCount: number; chunkCount: number };
+    // 1. Discover external templates from templates/*.json
+    const tplList = (await (await fetch(`${studio.url}/v1/templates`)).json()) as {
+      templates: Array<{ id: string }>;
     };
-    assert.equal(s0.sectors.length, 5);
-    assert.ok(s0.sectors.every((s) => s.state === 'deep-cold' && s.estimatedRamMb === 0));
-    assert.equal(s0.kbStats.documentCount, 4);
+    assert.ok(tplList.templates.some((t) => t.id === 'marketing'));
+    assert.ok(tplList.templates.some((t) => t.id === 'devops'));
 
-    // 2. Tier 0 fast-path
-    const d0 = (await (
-      await fetch(`${studio.url}/api/dispatch`, {
+    // 2. Apply marketing template explicitly via REST API
+    const applied = (await (
+      await fetch(`${studio.url}/v1/workspace/template`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: 'Factura XML CFDI recibida sin RFC.' }),
+        body: JSON.stringify({ templateId: 'marketing' }),
+      })
+    ).json()) as { sectors: Array<{ id: string }> };
+    assert.equal(applied.sectors.length, 2);
+
+    // 3. Ingest a Brand doc & query Hybrid KB
+    const job = (await (
+      await fetch(`${studio.url}/v1/kb/ingest/text`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          filename: 'brand-voice.md',
+          namespace: 'brand',
+          content: '# Brand Voice\n\nKeep enterprise headlines crisp, factual, and free of buzzwords.',
+        }),
+      })
+    ).json()) as { jobId: string };
+    await studio.workspace.ingestionQueue.waitForJob(job.jobId);
+
+    const kbRes = (await (
+      await fetch(`${studio.url}/v1/kb/query`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query: 'enterprise headlines factual', sourcePrefix: 'brand/' }),
+      })
+    ).json()) as { hits: Array<{ source: string }> };
+    assert.equal(kbRes.hits[0]?.source, 'brand/brand-voice.md');
+
+    // 4. Tier 0.5 dispatch on lead-qualifier + Tier 1 dispatch on brand-copy-qa
+    const d05 = (await (
+      await fetch(`${studio.url}/v1/dispatch`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: 'Enterprise lead from vp@acme.io budget $40,000' }),
       })
     ).json()) as { tier: number; sectorId: string };
-    assert.equal(d0.tier, 0);
-    assert.equal(d0.sectorId, 'invoice-check');
+    assert.equal(d05.tier, 0.5);
+    assert.equal(d05.sectorId, 'lead-qualifier');
 
-    // 3. Tier 1 Wake-on-Skill
     const d1 = (await (
-      await fetch(`${studio.url}/api/dispatch`, {
+      await fetch(`${studio.url}/v1/dispatch`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: 'Correo solicitando factura CFDI.' }),
+        body: JSON.stringify({ text: 'Review headline ad copy for enterprise campaign' }),
       })
-    ).json()) as { tier: number; sectorId: string; citations: string[] };
+    ).json()) as { tier: number; sectorId: string };
     assert.equal(d1.tier, 1);
-    assert.equal(d1.sectorId, 'email-triage');
-    assert.ok(d1.citations.length >= 1);
+    assert.equal(d1.sectorId, 'brand-copy-qa');
 
-    // 4. Tier 2 Escalation
-    const d2 = (await (
-      await fetch(`${studio.url}/api/dispatch`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: 'Auditar contrato con cláusula ambigua de SLA.' }),
-      })
-    ).json()) as { tier: number; escalatedFromTier1: boolean };
-    assert.equal(d2.tier, 2);
-    assert.equal(d2.escalatedFromTier1, true);
-
-    // 5. Sweep back to deep-cold
+    // 5. Sweep sectors back to deep-cold
     const sw = (await (
-      await fetch(`${studio.url}/api/sectors/sweep`, {
+      await fetch(`${studio.url}/v1/sectors/sweep`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ mode: 'cold' }),
       })
     ).json()) as { report: { deepColdCount: number } };
-    assert.equal(sw.report.deepColdCount, 5);
+    assert.equal(sw.report.deepColdCount, 2);
 
-    // 6. Hybrid KB Spanish accent-folding search
-    const kbRes = (await (
-      await fetch(`${studio.url}/api/kb/search`, {
+    // 6. Generate offline mlx-lm bundle from traces
+    const bundle = (await (
+      await fetch(`${studio.url}/v1/training/sectors/brand-copy-qa/bundle`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ query: 'politica de reembolso y facturacion CFDI', topK: 2 }),
+        body: JSON.stringify({ targetBackend: 'mlx-lm', baseModel: 'mlx-community/Qwen2.5-3B-Instruct-4bit' }),
       })
-    ).json()) as { hits: Array<{ source: string; citation: string }> };
-    assert.equal(kbRes.hits[0]?.source, 'politicas/reembolsos.md');
-
-    // 7. CISO Firewall probes & secret redaction
-    const fwSsrf = (await (
-      await fetch(`${studio.url}/api/firewall/test`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind: 'ssrf' }),
-      })
-    ).json()) as { allowed: boolean; code: string };
-    assert.equal(fwSsrf.allowed, false);
-    assert.equal(fwSsrf.code, 'SSRF_BLOCKED');
-
-    const fwAllow = (await (
-      await fetch(`${studio.url}/api/firewall/test`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ kind: 'allow' }),
-      })
-    ).json()) as { allowed: boolean };
-    assert.equal(fwAllow.allowed, true);
-
-    const sFinal = (await (await fetch(`${studio.url}/api/state`)).json()) as {
-      auditLog: Array<{ redactedArgs: { note?: string } }>;
-    };
-    const allowAudit = sFinal.auditLog.find((a) => a.redactedArgs?.note);
-    assert.ok(allowAudit?.redactedArgs.note?.includes('[REDACTED]'));
-
-    // 8. Export LoRA JSONL
-    const loraText = await (await fetch(`${studio.url}/api/export-lora`)).text();
-    const lines = loraText.trim().split('\n').filter(Boolean);
-    assert.ok(lines.length >= 2);
-    const sample = JSON.parse(lines[0]) as { messages: unknown[] };
-    assert.equal(sample.messages.length, 3);
+    ).json()) as { scriptFile: string; targetBackend: string };
+    assert.equal(bundle.targetBackend, 'mlx-lm');
+    assert.ok(fs.existsSync(bundle.scriptFile));
   } finally {
     await studio.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

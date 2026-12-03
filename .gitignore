@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .slm-mesh/
+.slm-mesh-workspace/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

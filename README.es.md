@@ -86,7 +86,7 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 
 ---
 
-## Estado de Construcción (Bolts AI-DLC — `v0.1.0` Completo)
+## Estado de Construcción (Bolts AI-DLC — `v0.2.0` Completo)
 
 - [x] **Bolt 1 · Runtime Providers, Telemetría *Green Compute* y CLI Doctor** *(publicado)*
 - [x] **Bolt 2 · Base de Conocimiento Híbrida Air-Gapped (`node:sqlite` FTS5 + Vectores `Int8` + RRF + `eval`)** *(publicado)*
@@ -96,15 +96,15 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 - [x] **Bolt 6 · Workspace Persistente Sin Hardcode (`mesh.json`), Extractores (`.csv/.html/.pdf`), Indexación Resumible Ante Apagones (Barra 10–100% CPU + ETA) y Extracción Nivel 0.5** *(publicado)*
 - [x] **Bolt 7 · API Headless de Producción (`slm-mesh serve` + Fachada OpenAI `/v1/chat/completions` + *TTL Reaper* en Background + Generador `systemd`/`launchd`)** *(publicado)*
 - [x] **Bolt 8 · *In-House Training Lab* (Síntesis Teacher `colibri`, *Data Augmentation* en 4 Ejes, Cola HITL, Bundles `mlx-lm`/`Unsloth`/`OpenVINO`/`ONNX`, Compuerta A/B y Graduación Neuro-Simbólica)** *(publicado)*
-- [ ] **Bolt 9 · Studio UI Modular Sin Hardcode `v0.2.0` (Runtime · KB · Constructor de Sectores · Training Lab · Pipelines · MCP)**
+- [x] **Bolt 9 · Studio UI Modular Sin Hardcode `v0.2.0` (6 Vistas: Overview · Runtime · KB e Indexador Resumible · Constructor de Sectores · Training Lab · MCP & CISO) y Release `v0.2.0`** *(publicado)*
 
 ---
 
-## Studio UI Local Dark-Mode (`npm run studio`)
+## Studio UI Modular y Servidor de Producción (`v0.2.0` · 0% Hardcode)
 
-Levanta el plano de control 100% *air-gapped* en `127.0.0.1:4100` (cero CDNs externos, CSP estricto, monitor en vivo de sectores dormidos/despiertos, playground del Balanceador Cognitivo, buscador de KB Híbrida, pruebas del *Tool Firewall* CISO y descarga de LoRA JSONL en 1 clic):
+Levanta un workspace persistente en disco (`mesh.json` + `.slm-mesh/*.sqlite`) sin casarte con ningún giro. Crea micro-agentes visuales para Marketing, Soporte, Finanzas, DevOps o Salud, indexa carpetas locales o de red con **barra de recursos 10%–100% CPU**, cura trazas HITL, genera bundles offline de LoRA/OpenVINO y sirve **`/v1/chat/completions`** directo:
 
-![slm-mesh Studio UI Local Dark-Mode](./docs/assets/studio-ui-preview.png)
+![slm-mesh Studio UI Modular Sin Hardcode v0.2.0](./docs/assets/studio-ui-preview.png)
 
 ---
 
@@ -116,25 +116,19 @@ Cero bloat de npm — **`0` dependencias externas en `package.json`**:
 git clone https://github.com/jvazquezlozano/slm-mesh.git
 cd slm-mesh
 
-# Levanta el Studio UI Local Dark-Mode en http://127.0.0.1:4100
-npm run studio
+# 1. Inicializa un workspace limpio persistente (o elige --template marketing|support|devops)
+node packages/cli/src/index.ts init ./mi-workspace --template blank
 
-# Audita hardware local, SQLite FTS5 nativo de Node 24, caché GGUF y servidores locales
-npm run doctor
+# 2. Levanta el Studio Modular + API de Producción /v1/* en http://127.0.0.1:4100
+node packages/cli/src/index.ts serve --workspace ./mi-workspace
 
-# Prueba de streaming + JSON Schema GBNF + telemetría Green Compute
-npm run demo:runtime
+# O corre solo API Headless (expone /v1/chat/completions compatible con OpenAI + /v1/models)
+node packages/cli/src/index.ts serve --workspace ./mi-workspace --headless
 
-# Demo de Base de Conocimiento Híbrida Air-Gapped (SQLite FTS5 español + vectores Int8 + RRF + eval)
-npm run demo:kb
+# Genera el servicio endurecido de sistema operativo (Linux systemd o macOS launchd)
+node packages/cli/src/index.ts service-file --workspace ./mi-workspace
 
-# Demo del Balanceador Cognitivo (Tier 0/1/2 + Scale-to-Zero de 3 estados + exportación LoRA JSONL)
-npm run demo:mesh
-
-# Demo MCP stdio Lazy + Tool Firewall RBAC de 5 capas (bloquea RBAC, path traversal, SSRF y redacta secretos)
-npm run demo:mcp
-
-# Suite completa de pruebas unitarias, protocolo y seguridad (21/21 en verde)
+# Suite completa de pruebas unitarias, protocolo, entrenamiento y seguridad (32/32 en verde)
 npm test
 ```
 

@@ -19,7 +19,7 @@ import {
   type KbEvalCase,
   type WorkspaceConfig,
 } from '../../core/src/index.ts';
-import { startStudioServer } from '../../studio/src/index.ts';
+import { renderStudioHtml, startStudioServer } from '../../studio/src/index.ts';
 
 const STARTER_MESH_YAML = `# slm-mesh — Declarative Local Micro-Agent Orchestrator
 version: 1
@@ -569,12 +569,15 @@ async function cmdDemoMcp() {
 }
 
 async function cmdStudio(flags: Record<string, string | boolean>) {
+  const workspaceDir = typeof flags.workspace === 'string' ? path.resolve(flags.workspace) : undefined;
   const port = typeof flags.port === 'string' ? Number(flags.port) : 4100;
   const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
-  const running = await startStudioServer({ port, host });
-  console.log(`\n=== slm-mesh Studio v0.1.0 (100% Air-Gapped Local Control Plane) ===`);
-  console.log(`URL:      ${running.url}`);
-  console.log(`Security: Loopback ${host} · CSP locked · RBAC Tool Firewall active`);
+  const running = await startStudioServer({ workspaceDir, port, host });
+  console.log(`\n=== slm-mesh Studio v0.2.0 (Zero-Hardcode Air-Gapped Control Plane) ===`);
+  console.log(`Workspace: ${running.workspace.rootDir}`);
+  console.log(`URL:       ${running.url}`);
+  console.log(`API:       ${running.url}/v1/chat/completions`);
+  console.log(`Security:  Loopback ${host} · CSP locked · RBAC Tool Firewall active`);
   console.log(`Press Ctrl+C to shut down cleanly.\n`);
 
   const shutdown = async () => {
@@ -598,12 +601,13 @@ async function cmdServe(flags: Record<string, string | boolean>) {
     host,
     apiKey,
     autoResumeJobs: true,
+    studioHtmlProvider: headless ? undefined : renderStudioHtml,
   });
 
-  console.log(`\n=== slm-mesh serve (Headless Production API & OpenAI-Compatible Facade) ===`);
+  console.log(`\n=== slm-mesh serve v0.2.0 (Production API & OpenAI-Compatible Facade) ===`);
   console.log(`Workspace:   ${running.workspace.rootDir}`);
   console.log(`URL:         ${running.url}`);
-  console.log(`Mode:        ${headless ? 'Headless API only' : 'Production API (/v1/*)'}`);
+  console.log(`Mode:        ${headless ? 'Headless API only (/v1/*)' : 'API (/v1/*) + Studio UI (/studio)'}`);
   console.log(`OpenAI API:  ${running.url}/v1/chat/completions  (model: "slm-mesh/auto" or "slm-mesh/<sector>")`);
   console.log(`Auth:        ${apiKey ? 'Bearer / x-api-key REQUIRED' : 'Local loopback (set SLM_MESH_API_KEY for LAN)'}`);
   console.log(`Sectors:     ${running.workspace.getConfig().sectors.length} registered (all start deep-cold)`);
