@@ -355,6 +355,11 @@ export class CognitiveLoadBalancer {
       ? `Tier 1 schema failure (${validation1.reason})`
       : `Tier 1 confidence ${rawConf} < threshold ${threshold}`;
 
+    const kbContextBlock =
+      kbHits.length > 0
+        ? `\n\nVerified local Mini-KB context:\n${kbHits.map((h) => `${h.citation} (${h.heading}): ${h.content}`).join('\n\n')}`
+        : '';
+
     const tier2Messages: ChatMessage[] = [
       {
         role: 'system',
@@ -362,7 +367,7 @@ export class CognitiveLoadBalancer {
       },
       {
         role: 'user',
-        content: `Original request:\n${input.text}\n\nTier 1 draft (${escalationReason}):\n${tier1Res.content}`,
+        content: `Original request:\n${input.text}${kbContextBlock}\n\nTier 1 draft (${escalationReason}):\n${tier1Res.content}`,
       },
     ];
 

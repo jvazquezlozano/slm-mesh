@@ -8,6 +8,8 @@ export interface EmbeddedLlamaOptions {
   /** Absolute path to a local GGUF file (default directory: ~/.slm-mesh/models) */
   modelPath: string;
   contextSize?: number;
+  gpuLayers?: number;
+  assumedLocalWatts?: number;
 }
 
 export function getDefaultModelCacheDir(): string {
@@ -24,6 +26,8 @@ export class EmbeddedLlamaProvider implements InferenceProvider {
   readonly model: string;
   private readonly modelPath: string;
   private readonly contextSize: number;
+  private readonly gpuLayers?: number;
+  private readonly assumedLocalWatts?: number;
   private llamaInstance: any = null;
   private loadedModel: any = null;
 
@@ -31,6 +35,8 @@ export class EmbeddedLlamaProvider implements InferenceProvider {
     this.modelPath = options.modelPath;
     this.model = path.basename(options.modelPath);
     this.contextSize = options.contextSize ?? 4096;
+    this.gpuLayers = options.gpuLayers;
+    this.assumedLocalWatts = options.assumedLocalWatts;
   }
 
   private async ensureLoaded(): Promise<{ llama: any; model: any; LlamaChatSession: any }> {
@@ -51,7 +57,10 @@ export class EmbeddedLlamaProvider implements InferenceProvider {
 
     if (!this.llamaInstance) {
       this.llamaInstance = await mod.getLlama();
-      this.loadedModel = await this.llamaInstance.loadModel({ modelPath: this.modelPath });
+      this.loadedModel = await this.llamaInstance.loadModel({
+        modelPath: this.modelPath,
+        ...(typeof this.gpuLayers === 'number' ? { gpuLayers: this.gpuLayers } : {}),
+      });
     }
     return { llama: this.llamaInstance, model: this.loadedModel, LlamaChatSession: mod.LlamaChatSession };
   }
@@ -134,6 +143,7 @@ export class EmbeddedLlamaProvider implements InferenceProvider {
           promptTokensEst: estimateMessagesTokens(req.messages),
           completionTokensEst: estimateTokens(content),
           grammarConstrained: Boolean(grammar),
+          assumedLocalWatts: this.assumedLocalWatts,
         }),
       };
       yield { delta: '', done: true, result };

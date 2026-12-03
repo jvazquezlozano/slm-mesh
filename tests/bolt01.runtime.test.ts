@@ -56,6 +56,7 @@ test('OpenAICompatProvider parses SSE streaming chunks against a real local HTTP
       res.writeHead(200, { 'Content-Type': 'text/event-stream' });
       res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'Hola ' } }] })}\n\n`);
       res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: 'local' } }] })}\n\n`);
+      res.write(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 42, completion_tokens: 17 } })}\n\n`);
       res.write('data: [DONE]\n\n');
       res.end();
     });
@@ -64,8 +65,9 @@ test('OpenAICompatProvider parses SSE streaming chunks against a real local HTTP
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const addr = server.address() as { port: number };
   const provider = new OpenAICompatProvider({
-    baseUrl: `http://127.0.0.1:${addr.port}`,
+    baseUrl: `http://127.0.0.1:${addr.port}/v1`,
     model: 'qwen-3b-local',
+    assumedLocalWatts: 18,
     colibriCompat: true,
   });
 
@@ -80,6 +82,10 @@ test('OpenAICompatProvider parses SSE streaming chunks against a real local HTTP
     assert.equal(out.content, 'Hola local');
     assert.equal(receivedBody.x_colibri_ignore_leading_stop, true);
     assert.equal(receivedBody.reasoning_effort, 'low');
+    assert.deepEqual(receivedBody.stream_options, { include_usage: true });
+    assert.equal(out.telemetry.promptTokensEst, 42);
+    assert.equal(out.telemetry.completionTokensEst, 17);
+    assert.equal(out.telemetry.greenCompute.assumedLocalWatts, 18);
     assert.ok(out.telemetry.totalMs >= 1);
   } finally {
     server.close();

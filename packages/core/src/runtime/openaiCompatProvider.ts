@@ -7,6 +7,7 @@ export interface OpenAICompatOptions {
   apiKey?: string;
   providerName?: string;
   defaultTimeoutMs?: number;
+  assumedLocalWatts?: number;
   /** Enables JustVugg/colibri leading stop-token guard for local MoE templates */
   colibriCompat?: boolean;
 }
@@ -21,14 +22,17 @@ export class OpenAICompatProvider implements InferenceProvider {
   private readonly baseUrl: string;
   private readonly apiKey?: string;
   private readonly defaultTimeoutMs: number;
+  private readonly assumedLocalWatts?: number;
   private readonly colibriCompat: boolean;
 
   constructor(options: OpenAICompatOptions) {
-    this.baseUrl = options.baseUrl.replace(/\/+$/, '');
+    // Normalize both "http://host:port" and "http://host:port/v1" (e.g. Ollama / LM Studio)
+    this.baseUrl = options.baseUrl.replace(/\/+$/, '').replace(/\/v1$/i, '');
     this.model = options.model;
     this.apiKey = options.apiKey;
     this.name = options.providerName ?? 'local-openai-compat';
     this.defaultTimeoutMs = options.defaultTimeoutMs ?? 120_000;
+    this.assumedLocalWatts = options.assumedLocalWatts;
     this.colibriCompat = options.colibriCompat ?? false;
   }
 
@@ -40,6 +44,7 @@ export class OpenAICompatProvider implements InferenceProvider {
       temperature: req.temperature ?? 0.2,
       max_tokens: req.maxTokens ?? 1024,
     };
+    if (stream) body.stream_options = { include_usage: true };
     if (req.stop && req.stop.length > 0) body.stop = req.stop;
     if (req.reasoningEffort) body.reasoning_effort = req.reasoningEffort;
     if (this.colibriCompat) body.x_colibri_ignore_leading_stop = true;
@@ -85,6 +90,8 @@ export class OpenAICompatProvider implements InferenceProvider {
       let buffer = '';
       let content = '';
       let ttftMs = 0;
+      let reportedPromptTokens: number | undefined;
+      let reportedCompletionTokens: number | undefined;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -100,11 +107,20 @@ export class OpenAICompatProvider implements InferenceProvider {
           const payload = line.slice(5).trim();
           if (!payload || payload === '[DONE]') continue;
 
-          let parsed: { choices?: Array<{ delta?: { content?: string } }> };
+          let parsed: {
+            choices?: Array<{ delta?: { content?: string } }>;
+            usage?: { prompt_tokens?: number; completion_tokens?: number };
+          };
           try {
             parsed = JSON.parse(payload);
           } catch {
             continue;
+          }
+          if (typeof parsed.usage?.prompt_tokens === 'number') {
+            reportedPromptTokens = parsed.usage.prompt_tokens;
+          }
+          if (typeof parsed.usage?.completion_tokens === 'number') {
+            reportedCompletionTokens = parsed.usage.completion_tokens;
           }
           const delta = parsed.choices?.[0]?.delta?.content ?? '';
           if (delta) {
@@ -123,9 +139,10 @@ export class OpenAICompatProvider implements InferenceProvider {
           model: this.model,
           ttftMs: ttftMs || totalMs,
           totalMs,
-          promptTokensEst: estimateMessagesTokens(req.messages),
-          completionTokensEst: estimateTokens(content),
+          promptTokensEst: reportedPromptTokens ?? estimateMessagesTokens(req.messages),
+          completionTokensEst: reportedCompletionTokens ?? estimateTokens(content),
           grammarConstrained: Boolean(req.jsonSchema),
+          assumedLocalWatts: this.assumedLocalWatts,
         }),
       };
       yield { delta: '', done: true, result };
