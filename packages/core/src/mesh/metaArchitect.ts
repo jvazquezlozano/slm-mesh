@@ -103,7 +103,50 @@ function buildHeuristicProposal(params: {
 
   const sectors: SerializableSectorConfig[] = [];
 
-  if (/marketing|campa|copy|contenido|redes|brand|anuncio|seo/i.test(lower)) {
+  if (/ciber|cyber|secops|soc|log|logs|siem|cve|amenaz|vulnerab|incident/i.test(lower)) {
+    sectors.push({
+      id: 'log-parser',
+      role: 'Extrae IPs, eventos críticos, códigos de error y severidad de logs crudos en JSON exportable',
+      systemPrompt:
+        'Eres un micro-agente parser de logs de ciberseguridad. Recibes líneas de syslog/nginx/firewall y extraes en JSON estricto la IP sospechosa, tipo de evento, severidad y confianza.',
+      triggers: ['log', 'logs', 'syslog', 'nginx', 'firewall', 'sshd', 'error', 'ip'],
+      responseMode: 'json',
+      inputFormatHint: 'raw-logs',
+      exportFormat: wantsCsv ? 'csv' : 'json',
+      kbSourcePrefix: firstNs,
+      outputSchema: buildJsonSchemaFromFields(['source_ip', 'event_type', 'severity', 'summary', 'confidence']),
+      allowedTools: allMcpTools.slice(0, 1),
+      confidenceThreshold: 0.85,
+    });
+    sectors.push({
+      id: 'threat-analyst',
+      role: 'Analiza patrones de ataque en Markdown y genera reportes visuales HTML de incidentes',
+      systemPrompt:
+        'Eres un analista SOC local. Explicas hallazgos de ciberseguridad en Markdown claro citando la KB local e incluyes una tarjeta resumen en ```html cuando ayude a visualizar riesgo y remediación.',
+      triggers: ['ataque', 'amenaza', 'cve', 'phishing', 'ransomware', 'incidente', 'analiza', 'reporte'],
+      responseMode: 'markdown',
+      inputFormatHint: 'security-incident',
+      exportFormat: 'html',
+      kbSourcePrefix: firstNs,
+      outputSchema: { type: 'object', properties: { markdown: { type: 'string' } } },
+      allowedTools: [],
+      confidenceThreshold: 0.85,
+    });
+    sectors.push({
+      id: 'remediation-reviewer',
+      role: 'Sugiere comandos de contención y hardening sin exportar archivos',
+      systemPrompt:
+        'Eres un especialista en contención y hardening. Revisas hallazgos y das pasos concretos de mitigación y verificación en Markdown sin exportar archivos.',
+      triggers: ['mitigar', 'bloquear', 'hardening', 'remediar', 'parche', 'contencion'],
+      responseMode: 'markdown',
+      inputFormatHint: 'finding-summary',
+      exportFormat: 'none',
+      kbSourcePrefix: firstNs,
+      outputSchema: { type: 'object', properties: { markdown: { type: 'string' } } },
+      allowedTools: [],
+      confidenceThreshold: 0.85,
+    });
+  } else if (/marketing|campa|copy|contenido|redes|brand|anuncio|seo/i.test(lower)) {
     sectors.push({
       id: 'campaign-strategist',
       role: 'Recibe briefs de campaña y redacta propuestas en Markdown con tarjetas HTML opcionales',
@@ -256,7 +299,7 @@ export async function proposeMeshArchitecture(params: {
     'You are the local slm-mesh Meta-Architect designing a team of 2 to 4 sparse micro-agents.',
     'STRICT RULES:',
     '1. Language: Write rationale, role, systemPrompt, and triggers in the EXACT SAME LANGUAGE as the user goal (if Spanish -> 100% Spanish).',
-    '2. Descriptive IDs: Use kebab-case functional IDs (e.g. "log-parser", "threat-classifier", "incident-reporter"), NEVER generic "agent-1".',
+    '2. Distinct Specialists: Every agent MUST have a UNIQUE role, unique kebab-case id (e.g. "log-parser", "threat-analyst", "remediation-guide"), and DISTINCT triggers — NEVER repeat the same agent twice!',
     '3. Short Triggers: Each agent MUST have 4 to 6 SHORT 1-2 word routing keywords (e.g. ["log", "syslog", "nginx", "error", "ip"]), NEVER full sentences!',
     '4. Heterogeneous Powers: Choose responseMode ("markdown" or "json") and exportFormat ("none", "markdown", "json", "csv", "html") per agent based on its job — e.g. parsers/classifiers -> responseMode "json" + exportFormat "json", human analysts/reporters -> responseMode "markdown" + exportFormat "html" or "markdown", quick reviewers -> exportFormat "none".',
     '5. Set inputFormatHint briefly (e.g. "raw-logs", "brief-markdown", "csv-table", "free-text").',
@@ -279,7 +322,7 @@ export async function proposeMeshArchitecture(params: {
         { role: 'user', content: userPrompt },
       ],
       jsonSchema: ARCHITECT_OUTPUT_SCHEMA,
-      temperature: 0.2,
+      temperature: 0.45,
       maxTokens: 1024,
     });
 
@@ -293,7 +336,15 @@ export async function proposeMeshArchitecture(params: {
     }
 
     const usedIds = new Set<string>();
-    const cleanSectors: SerializableSectorConfig[] = parsed.sectors.slice(0, 6).map((raw, idx) => {
+    const seenRoleFingerprints = new Set<string>();
+    const cleanSectors: SerializableSectorConfig[] = [];
+    for (let idx = 0; idx < Math.min(parsed.sectors.length, 6); idx++) {
+      const raw = parsed.sectors[idx];
+      const roleText = String(raw.role ?? '').trim();
+      const fp = roleText.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      if (fp && seenRoleFingerprints.has(fp)) continue;
+      if (fp) seenRoleFingerprints.add(fp);
+
       let id = sanitizeSectorId(String(raw.id ?? ''), idx);
       while (usedIds.has(id)) id = `${id}-${idx + 1}`;
       usedIds.add(id);
@@ -312,9 +363,9 @@ export async function proposeMeshArchitecture(params: {
 
       const jsonFields = Array.isArray(raw.jsonFields) ? raw.jsonFields.map(String) : undefined;
 
-      return {
+      cleanSectors.push({
         id,
-        role: String(raw.role ?? `Specialized ${id} micro-agent`).slice(0, 180),
+        role: (roleText || `Specialized ${id} micro-agent`).slice(0, 180),
         systemPrompt: String(raw.systemPrompt ?? `You are the ${id} micro-agent.`),
         triggers: triggers.length > 0 ? triggers : [id],
         responseMode,
@@ -330,8 +381,13 @@ export async function proposeMeshArchitecture(params: {
             : { type: 'object', properties: { markdown: { type: 'string' } } },
         allowedTools,
         confidenceThreshold: 0.85,
-      };
-    });
+      });
+    }
+
+    // If a tiny 3B model collapsed into duplicate clones (<2 distinct agents), use clean multi-agent blueprint
+    if (cleanSectors.length < 2) {
+      return buildHeuristicProposal(params);
+    }
 
     return {
       rationale:
