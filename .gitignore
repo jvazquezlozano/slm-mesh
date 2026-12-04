@@ -10,3 +10,7 @@ dist/
 .env.*
 .DS_Store
 coverage/
+
+# Local test workspaces
+my-live-workspace/
+my-workspace/
