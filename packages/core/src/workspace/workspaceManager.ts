@@ -16,6 +16,8 @@ import {
 import {
   CognitiveLoadBalancer,
   SqliteTraceStore,
+  proposeMeshArchitecture,
+  type ArchitectProposal,
   type MicroAgentPack,
   type PipelineRunResult,
   type Tier0Rule,
@@ -132,6 +134,9 @@ function hydrateSector(cfg: SerializableSectorConfig): MicroAgentPack {
     kbSourcePrefix: cfg.kbSourcePrefix,
     kbTopK: cfg.kbTopK,
     examples: cfg.examples,
+    responseMode: cfg.responseMode ?? 'json',
+    inputFormatHint: cfg.inputFormatHint,
+    exportFormat: cfg.exportFormat ?? 'none',
     outputSchema: cfg.outputSchema,
     allowedTools: cfg.allowedTools,
     loraPath: cfg.loraPath,
@@ -383,6 +388,35 @@ export class WorkspaceManager {
       checkpointDbPath: path.join(this.stateDir, 'ingestion.sqlite'),
     });
     this.saveConfig();
+    return this.getConfig();
+  }
+
+  /**
+   * Local Meta-Architect: designs specialized micro-agents grounded in the live KB inventory
+   * and connected MCP servers with per-agent I/O contracts & least-privilege RBAC.
+   */
+  async proposeArchitecture(goal: string): Promise<ArchitectProposal> {
+    const rt = this.config.runtime;
+    const chosenCfg =
+      rt.tier2 && rt.tier2.mode !== 'mock'
+        ? rt.tier2
+        : rt.tier1;
+    const provider = buildProviderFromConfig(chosenCfg);
+    return proposeMeshArchitecture({
+      goal,
+      provider,
+      kbInventory: this.kb.inventory(),
+      mcpServers: this.mcpGateway.listServerStatuses(),
+    });
+  }
+
+  /**
+   * Registers an approved batch of architect-designed sectors atomically into `mesh.json`.
+   */
+  applyProposedSectors(sectors: SerializableSectorConfig[]): WorkspaceConfig {
+    for (const sector of sectors) {
+      this.upsertSector(sector);
+    }
     return this.getConfig();
   }
 

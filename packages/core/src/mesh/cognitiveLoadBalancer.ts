@@ -142,7 +142,21 @@ export class CognitiveLoadBalancer {
     inputText: string,
     kbHits: KbSearchHit[],
   ): ChatMessage[] {
-    const messages: ChatMessage[] = [{ role: 'system', content: pack.systemPrompt }];
+    const modeNote =
+      pack.responseMode === 'markdown'
+        ? '\n\n[Output Mode: Markdown] Respond clearly in Markdown. Cite verified local KB chunks as [source#chunk]. When a visual table, card, or interactive widget adds real value, you may include a single fenced ```html block (rendered safely in a sandboxed iframe).'
+        : '';
+    const inputHint = pack.inputFormatHint
+      ? `\n[Expected Input Format: ${pack.inputFormatHint}]`
+      : '';
+    const exportNote =
+      pack.exportFormat && pack.exportFormat !== 'none'
+        ? `\n[Export Power Enabled: ${pack.exportFormat.toUpperCase()} — ensure clean, export-ready structure.]`
+        : '';
+
+    const messages: ChatMessage[] = [
+      { role: 'system', content: `${pack.systemPrompt}${inputHint}${exportNote}${modeNote}` },
+    ];
 
     for (const ex of pack.examples ?? []) {
       messages.push({ role: 'user', content: ex.user });
@@ -295,6 +309,49 @@ export class CognitiveLoadBalancer {
     const citations = kbHits.map((h) => h.citation);
 
     const messages = this.buildMessages(pack, input.text, kbHits);
+    const responseMode = pack.responseMode ?? 'json';
+    const exportFormat = pack.exportFormat ?? 'none';
+
+    if (responseMode === 'markdown') {
+      const mdRes = await this.tier1Provider.generate({
+        messages,
+        temperature: 0.3,
+        maxTokens: 768,
+      });
+      const mdOutput = { markdown: mdRes.content };
+      this.traceStore?.recordTrace({
+        traceId,
+        sectorId: pack.id,
+        tier: 1,
+        systemPrompt: pack.systemPrompt,
+        userPrompt: input.text,
+        outputJson: mdOutput,
+        confidence: 0.92,
+        approved: true,
+        localWh: mdRes.telemetry.greenCompute.localWh,
+        savedWh: mdRes.telemetry.greenCompute.savedWh,
+      });
+      return {
+        traceId,
+        tier: 1,
+        sectorId: pack.id,
+        reason: `Executed on Tier 1 Markdown sector "${pack.id}" (woken from ${wakeEvt.previousState})`,
+        wakeStateBefore: wakeEvt.previousState,
+        wakeLatencyMs: wakeEvt.wakeLatencyMs,
+        escalatedFromTier1: false,
+        confidence: 0.92,
+        schemaValid: true,
+        responseMode: 'markdown',
+        exportFormat,
+        rawText: mdRes.content,
+        output: mdOutput,
+        extractedSpans: extractedSpans.length > 0 ? extractedSpans : undefined,
+        citations,
+        kbHits,
+        telemetry: mdRes.telemetry,
+      };
+    }
+
     const tier1Res = await this.tier1Provider.generate({
       messages,
       jsonSchema: pack.outputSchema,
@@ -342,6 +399,9 @@ export class CognitiveLoadBalancer {
         escalatedFromTier1: false,
         confidence: rawConf,
         schemaValid: validation1.valid,
+        responseMode: 'json',
+        exportFormat,
+        rawText: tier1Res.content,
         output: finalOut,
         extractedSpans: extractedSpans.length > 0 ? extractedSpans : undefined,
         citations,
@@ -413,10 +473,81 @@ export class CognitiveLoadBalancer {
       escalatedFromTier1: true,
       confidence: conf2,
       schemaValid: validation2.valid,
+      responseMode: 'json',
+      exportFormat,
+      rawText: tier2Res.content,
       output: finalOut2,
       citations,
       kbHits,
       telemetry: tier2Res.telemetry,
+    };
+  }
+
+  /**
+   * Pure KB-grounded Markdown chat when no sectors exist yet (or user chats directly with the local SLM).
+   */
+  async pureChat(params: {
+    text: string;
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  }): Promise<RoutingDecision> {
+    const traceId = randomUUID().slice(0, 12);
+    let kbHits: KbSearchHit[] = [];
+    if (this.kb) {
+      const sr = await this.kb.search(params.text, { topK: 4 });
+      kbHits = sr.hits;
+    }
+    const citations = kbHits.map((h) => h.citation);
+    const messages: ChatMessage[] = [
+      {
+        role: 'system',
+        content:
+          'You are the local slm-mesh assistant running 100% locally. Reply in clean Markdown grounded in the local Knowledge Base when relevant. If a visual card, chart, or table helps, you may include a single fenced ```html block (rendered inside a sandboxed iframe). Cite KB chunks as [source#chunk].',
+      },
+      ...(params.history ?? []).slice(-6),
+    ];
+
+    const userContent =
+      kbHits.length > 0
+        ? `Contexto verificado (KB local):\n${kbHits.map((h) => `${h.citation} (${h.heading}): ${h.content}`).join('\n\n')}\n\nUsuario:\n${params.text}`
+        : params.text;
+    messages.push({ role: 'user', content: userContent });
+
+    const res = await this.tier1Provider.generate({
+      messages,
+      temperature: 0.3,
+      maxTokens: 768,
+    });
+    const out = { markdown: res.content };
+    this.traceStore?.recordTrace({
+      traceId,
+      sectorId: '_pure_chat',
+      tier: 1,
+      systemPrompt: messages[0].content,
+      userPrompt: params.text,
+      outputJson: out,
+      confidence: 0.9,
+      approved: true,
+      localWh: res.telemetry.greenCompute.localWh,
+      savedWh: res.telemetry.greenCompute.savedWh,
+    });
+
+    return {
+      traceId,
+      tier: 1,
+      sectorId: '_pure_chat',
+      reason: 'Pure local Markdown chat (0 sectors required)',
+      wakeStateBefore: 'unwoken',
+      wakeLatencyMs: 0,
+      escalatedFromTier1: false,
+      confidence: 0.9,
+      schemaValid: true,
+      responseMode: 'markdown',
+      exportFormat: 'markdown',
+      rawText: res.content,
+      output: out,
+      citations,
+      kbHits,
+      telemetry: res.telemetry,
     };
   }
 

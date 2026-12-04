@@ -34,7 +34,8 @@ export interface RunningProductionServer {
   close: () => Promise<void>;
 }
 
-const MAX_JSON_BYTES = 2 * 1024 * 1024; // 2 MB cap (allows text/file ingest payloads safely)
+const MAX_JSON_BYTES = 2 * 1024 * 1024; // 2 MB cap for regular API calls
+const MAX_UPLOAD_JSON_BYTES = 16 * 1024 * 1024; // 16 MB cap for browser folder/file batch ingest
 
 function setSecurityHeaders(res: http.ServerResponse): void {
   res.setHeader('x-content-type-options', 'nosniff');
@@ -42,7 +43,7 @@ function setSecurityHeaders(res: http.ServerResponse): void {
   res.setHeader('referrer-policy', 'no-referrer');
   res.setHeader(
     'content-security-policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:;",
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-src 'self';",
   );
 }
 
@@ -52,14 +53,17 @@ function sendJson(res: http.ServerResponse, status: number, payload: unknown): v
   res.end(JSON.stringify(payload));
 }
 
-async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+async function readJsonBody(
+  req: http.IncomingMessage,
+  maxBytes = MAX_JSON_BYTES,
+): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let bytes = 0;
     let raw = '';
     req.on('data', (chunk: Buffer) => {
       bytes += chunk.byteLength;
-      if (bytes > MAX_JSON_BYTES) {
-        reject(new Error(`Request payload exceeds ${MAX_JSON_BYTES} bytes limit`));
+      if (bytes > maxBytes) {
+        reject(new Error(`Request payload exceeds ${maxBytes} bytes limit`));
         req.destroy();
         return;
       }
@@ -183,14 +187,27 @@ export async function startProductionServer(
       // Metrics & telemetry
       if (method === 'GET' && pathname === '/v1/metrics') {
         const auditLog = workspace.mcpGateway.getAuditLog();
+        const approvedTraces = workspace.traceStore.listTraces({ onlyApproved: true, limit: 500 });
+        const pendingTraces = workspace.traceStore.listTraces({ onlyUnapproved: true, limit: 500 });
+        const autoTrainThreshold = 30;
+        const neuralApproved = approvedTraces.filter((t) => t.tier >= 1).length;
         sendJson(res, 200, {
           uptimeSec: Number(((Date.now() - startedAtMs) / 1000).toFixed(1)),
           rssMb: Number((process.memoryUsage().rss / (1024 * 1024)).toFixed(1)),
           reaperSweeps,
           sectors: workspace.loadBalancer.lifecycle.snapshot(),
           kbStats: workspace.kb.stats(),
+          kbInventory: workspace.kb.inventory(),
           energy: workspace.traceStore.energySummary(),
           ingestionJobs: workspace.ingestionQueue.listJobs(),
+          mcpStatuses: workspace.mcpGateway.listServerStatuses(),
+          autoTraining: {
+            approvedNeuralTraces: neuralApproved,
+            pendingReviewTraces: pendingTraces.length,
+            threshold: autoTrainThreshold,
+            progressPct: Math.min(100, Math.round((neuralApproved / autoTrainThreshold) * 100)),
+            readyForSleepTraining: neuralApproved >= autoTrainThreshold,
+          },
           firewall: {
             total: auditLog.length,
             blocked: auditLog.filter((a) => !a.allowed).length,
@@ -309,6 +326,68 @@ export async function startProductionServer(
           sendJson(res, 200, decision);
           return;
         }
+      }
+
+      // Unified Chat-First Workbench endpoint (Pure Markdown Chat | Meta-Architect | Auto-Routed Mesh)
+      if (method === 'POST' && pathname === '/v1/chat') {
+        const body = await readJsonBody(req);
+        const text = typeof body.text === 'string' ? body.text : '';
+        if (!text.trim()) {
+          sendJson(res, 400, { error: 'Field "text" is required' });
+          return;
+        }
+        const mode = typeof body.mode === 'string' ? body.mode : 'auto';
+        const history = Array.isArray(body.history)
+          ? (body.history as Array<{ role: 'user' | 'assistant'; content: string }>)
+          : [];
+        const forceSectorId = typeof body.sectorId === 'string' && body.sectorId ? body.sectorId : undefined;
+
+        if (mode === 'architect') {
+          const proposal = await workspace.proposeArchitecture(text);
+          sendJson(res, 200, { kind: 'architect_proposal', proposal });
+          return;
+        }
+
+        const hasSectors = workspace.getConfig().sectors.length > 0;
+        if (mode === 'pure' || (!hasSectors && !forceSectorId)) {
+          const decision = await workspace.loadBalancer.pureChat({ text, history });
+          sendJson(res, 200, { kind: 'chat_reply', decision });
+          return;
+        }
+
+        const decision = await workspace.loadBalancer.dispatch({ text, forceSectorId });
+        sendJson(res, 200, { kind: 'chat_reply', decision });
+        return;
+      }
+
+      // Meta-Architect endpoints (propose & atomically apply micro-agent teams)
+      if (method === 'POST' && pathname === '/v1/architect/propose') {
+        const body = await readJsonBody(req);
+        const goal = typeof body.goal === 'string' ? body.goal.trim() : '';
+        if (!goal) {
+          sendJson(res, 400, { error: 'Field "goal" is required' });
+          return;
+        }
+        const proposal = await workspace.proposeArchitecture(goal);
+        sendJson(res, 200, proposal);
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/v1/architect/apply') {
+        const body = await readJsonBody(req);
+        const sectors = Array.isArray(body.sectors)
+          ? (body.sectors as SerializableSectorConfig[])
+          : [];
+        if (sectors.length === 0) {
+          sendJson(res, 400, { error: 'Non-empty "sectors" array is required' });
+          return;
+        }
+        const updated = workspace.applyProposedSectors(sectors);
+        sendJson(res, 200, {
+          sectors: updated.sectors,
+          states: workspace.loadBalancer.lifecycle.snapshot(),
+        });
+        return;
       }
 
       // Automatic Cognitive Load Balancer dispatch
@@ -431,7 +510,73 @@ export async function startProductionServer(
         }
       }
 
-      // Hybrid KB query & resumable ingestion jobs
+      // Hybrid KB inventory, query & resumable ingestion jobs
+      if (method === 'GET' && pathname === '/v1/kb/inventory') {
+        sendJson(res, 200, workspace.kb.inventory());
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/v1/kb/ingest/files') {
+        const body = await readJsonBody(req, MAX_UPLOAD_JSON_BYTES);
+        const files = Array.isArray(body.files)
+          ? (body.files as Array<{
+              filename?: string;
+              contentBase64?: string;
+              contentText?: string;
+              namespace?: string;
+            }>)
+          : [];
+        if (files.length === 0) {
+          sendJson(res, 400, { error: 'Non-empty "files" array is required' });
+          return;
+        }
+        const resourcePct = typeof body.resourcePct === 'number' ? body.resourcePct : 60;
+        const kbRoot = path.resolve(workspace.rootDir, 'kb');
+        fs.mkdirSync(kbRoot, { recursive: true });
+        let written = 0;
+        const savedSources: string[] = [];
+
+        for (const f of files) {
+          const nsPart =
+            typeof f.namespace === 'string' && f.namespace.trim()
+              ? f.namespace.trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+              : '';
+          const rawRel = String(f.filename ?? 'document.txt').replace(/\\/g, '/').replace(/^\/+/, '');
+          const segments = `${nsPart ? `${nsPart}/` : ''}${rawRel}`
+            .split('/')
+            .map((s) => s.trim())
+            .filter((s) => s && s !== '.' && s !== '..');
+          if (segments.length === 0) continue;
+
+          const relPath = segments.join('/');
+          const destPath = path.resolve(kbRoot, relPath);
+          if (!destPath.startsWith(`${kbRoot}${path.sep}`)) continue;
+
+          const buf =
+            typeof f.contentBase64 === 'string'
+              ? Buffer.from(f.contentBase64, 'base64')
+              : Buffer.from(String(f.contentText ?? ''), 'utf8');
+          if (buf.byteLength === 0) continue;
+
+          fs.mkdirSync(path.dirname(destPath), { recursive: true });
+          fs.writeFileSync(destPath, buf);
+          written++;
+          savedSources.push(relPath);
+        }
+
+        if (written === 0) {
+          sendJson(res, 400, { error: 'No valid non-empty supported files were uploaded' });
+          return;
+        }
+
+        const job = workspace.ingestionQueue.submitDirectory({
+          dirPath: kbRoot,
+          resourcePct,
+        });
+        sendJson(res, 202, { accepted: written, savedSources, job });
+        return;
+      }
+
       if (method === 'POST' && pathname === '/v1/kb/query') {
         const body = await readJsonBody(req);
         const query = typeof body.query === 'string' ? body.query.trim() : '';

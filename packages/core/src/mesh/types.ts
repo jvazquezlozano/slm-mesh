@@ -8,6 +8,8 @@ import type {
 } from './tier05Extractor.ts';
 
 export type SectorSleepState = 'hot' | 'warm-sleep' | 'deep-cold';
+export type AgentResponseMode = 'json' | 'markdown';
+export type AgentExportFormat = 'none' | 'markdown' | 'json' | 'csv' | 'html';
 
 export interface Tier0MatchResult {
   matched: boolean;
@@ -44,7 +46,13 @@ export interface MicroAgentPack {
   kbTopK?: number;
   /** Golden few-shot examples baked into the sector's KV-cache prefix snapshot. */
   examples?: GoldenExample[];
-  /** Strict JSON schema enforced via GBNF grammar on local SLMs. */
+  /** Output contract mode: strict GBNF 'json' (default) or conversational 'markdown' (supports sandboxed HTML blocks). */
+  responseMode?: AgentResponseMode;
+  /** Optional description of expected input format (e.g. 'brief-markdown', 'csv-table', 'free-text', 'json-payload'). */
+  inputFormatHint?: string;
+  /** Optional export power exposed in the Workbench UI only when the agent produces exportable artifacts. */
+  exportFormat?: AgentExportFormat;
+  /** Strict JSON schema enforced via GBNF grammar on local SLMs (used when responseMode is 'json'). */
   outputSchema: JsonSchema;
   /** Explicit allowlist of MCP tools (enforced by Bolt 4 RBAC Tool Firewall). */
   allowedTools?: string[];
@@ -87,6 +95,9 @@ export interface RoutingDecision {
   escalatedFromTier1: boolean;
   confidence: number;
   schemaValid: boolean;
+  responseMode?: AgentResponseMode;
+  exportFormat?: AgentExportFormat;
+  rawText?: string;
   output: Record<string, unknown>;
   extractedSpans?: ExtractedSpan[];
   citations: string[];

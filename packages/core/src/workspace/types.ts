@@ -1,5 +1,5 @@
 import type { JsonSchema } from '../runtime/types.ts';
-import type { GoldenExample } from '../mesh/types.ts';
+import type { AgentExportFormat, AgentResponseMode, GoldenExample } from '../mesh/types.ts';
 import type { PatternEntitySpec, SymbolicRuleSpec } from '../mesh/tier05Extractor.ts';
 
 export interface ProviderEndpointConfig {
@@ -44,6 +44,9 @@ export interface SerializableSectorConfig {
   kbSourcePrefix?: string;
   kbTopK?: number;
   examples?: GoldenExample[];
+  responseMode?: AgentResponseMode;
+  inputFormatHint?: string;
+  exportFormat?: AgentExportFormat;
   outputSchema: JsonSchema;
   allowedTools?: string[];
   loraPath?: string;

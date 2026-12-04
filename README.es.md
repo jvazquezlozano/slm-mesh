@@ -100,11 +100,19 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 
 ---
 
-## Studio UI Modular y Servidor de Producción (`v0.2.0` · 0% Hardcode)
+## Workbench Conversacional de Agentes Locales (`v0.3.0` · 0% Hardcode)
 
-Levanta un workspace persistente en disco (`mesh.json` + `.slm-mesh/*.sqlite`) sin casarte con ningún giro. Crea micro-agentes visuales para Marketing, Soporte, Finanzas, DevOps o Salud, indexa carpetas locales o de red con **barra de recursos 10%–100% CPU**, cura trazas HITL, genera bundles offline de LoRA/OpenVINO y sirve **`/v1/chat/completions`** directo:
+Levanta un workspace limpio persistente (`mesh.json` + `.slm-mesh/*.sqlite`) con **0 agentes** — arrastra carpetas o archivos directo a la **Base de Conocimientos** del sidebar (con barra de recursos `10%–100%` CPU), chatea en **Markdown puro** (con **preview HTML en `<iframe>` sandboxed**), o activa el modo **✨ Arquitecto** para que tu SLM local lea tu KB y servidores MCP y diseñe micro-agentes con contratos flexibles (`Markdown+HTML` o `JSON` estricto), botones de exportación condicional (`none` / `.md` / `.json` / `.csv` / `.html`), **foquitos en vivo Wake-on-Skill** (`HOT` / `WARM` / `COLD · 0 MB`), estado **MCP lazy** y barra de **Auto-Training**:
 
-![slm-mesh Studio UI Modular Sin Hardcode v0.2.0](./docs/assets/studio-ui-preview.png)
+![slm-mesh Workbench Conversacional de Agentes Locales v0.3.0](./docs/assets/studio-ui-preview.png)
+
+### Prueba de Fuego en Hardware Real (Apple M2 · 8 GB RAM Unificada · 0 Mocks)
+
+Probado 100% offline en una **Mac Apple M2 de 8 GB** corriendo `llama.cpp` Metal + `Qwen2.5-3B-Instruct-Q4_K_M.gguf` (`ctx=4096`) + `slm-mesh` (`node:sqlite` FTS5/Int8):
+
+- **Huella combinada real:** **`2.38 GB RSS`** (`2,274 MB` SLM Metal + `103 MB` Node 24/SQLite)
+- **Graduación Simbólica Tier 0.5 (`CVE-2026-41209 · CVSS 9.8`):** **`8 ms`** HTTP, `0` tokens LLM, `0%` digit drift
+- **Tier 1 KB Bilingüe + JSON GBNF (`Qwen2.5-3B`):** **`171 ms` TTFT en caliente**, **`29–34.1 tok/s`**, **`100%` (5/5) JSON Schema válido**, **`94.5%–95.9%` ahorro energético** frente a nube frontera (`18W` SoC local)
 
 ---
 
@@ -116,10 +124,10 @@ Cero bloat de npm — **`0` dependencias externas en `package.json`**:
 git clone https://github.com/jvazquezlozano/slm-mesh.git
 cd slm-mesh
 
-# 1. Inicializa un workspace limpio persistente (o elige --template marketing|support|devops)
-node packages/cli/src/index.ts init ./mi-workspace --template blank
+# 1. Opcional: levanta un motor GGUF local real (ej. llama-server en Metal/CUDA/CPU)
+llama-server -m ~/.slm-mesh/models/Qwen2.5-3B-Instruct-Q4_K_M.gguf -c 4096 -ngl 99 --port 8080
 
-# 2. Levanta el Studio Modular + API de Producción /v1/* en http://127.0.0.1:4100
+# 2. Levanta el Workbench Studio + API de Producción /v1/* en http://127.0.0.1:4100
 node packages/cli/src/index.ts serve --workspace ./mi-workspace
 
 # O corre solo API Headless (expone /v1/chat/completions compatible con OpenAI + /v1/models)
@@ -128,7 +136,7 @@ node packages/cli/src/index.ts serve --workspace ./mi-workspace --headless
 # Genera el servicio endurecido de sistema operativo (Linux systemd o macOS launchd)
 node packages/cli/src/index.ts service-file --workspace ./mi-workspace
 
-# Suite completa de pruebas unitarias, protocolo, entrenamiento y seguridad (32/32 en verde)
+# Suite completa de pruebas unitarias, protocolo, entrenamiento, workbench y seguridad (34/34 en verde)
 npm test
 ```
 

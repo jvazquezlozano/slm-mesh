@@ -96,6 +96,18 @@ export class GuardedMcpGateway {
     return cooled;
   }
 
+  listServerStatuses(): Array<{ serverId: string; warm: boolean; knownTools: string[] }> {
+    const out: Array<{ serverId: string; warm: boolean; knownTools: string[] }> = [];
+    for (const [serverId, client] of this.servers.entries()) {
+      const knownTools: string[] = [];
+      for (const [k, def] of this.toolSchemas.entries()) {
+        if (k.startsWith(`${serverId}:`)) knownTools.push(def.name);
+      }
+      out.push({ serverId, warm: client.isWarm(), knownTools: knownTools.sort() });
+    }
+    return out;
+  }
+
   getAuditLog(): ToolAuditEntry[] {
     return this.firewall.getAuditLog();
   }

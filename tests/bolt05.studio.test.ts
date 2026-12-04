@@ -16,9 +16,17 @@ test('Studio v0.2.0 serves air-gapped modular UI with strict security headers an
     assert.ok((res.headers.get('content-security-policy') ?? '').includes("default-src 'self'"));
 
     const html = await res.text();
-    assert.ok(html.includes('slm-mesh Studio v0.2.0'));
-    assert.ok(html.includes('Sector Builder (CRUD)'));
-    assert.ok(html.includes('In-House Training Lab'));
+    assert.ok(html.includes('slm-mesh Studio v0.3.0'));
+    assert.ok(html.includes('BASE DE CONOCIMIENTOS'));
+    assert.ok(html.includes('MCP SERVERS'));
+    assert.ok(html.includes('Auto-Training'));
+    assert.ok(html.includes('webkitdirectory'));
+    assert.ok(html.includes('sandbox="allow-scripts"'));
+
+    // Verify inline browser script parses with zero syntax errors
+    const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch && scriptMatch[1]);
+    assert.doesNotThrow(() => new Function(scriptMatch[1]));
 
     // Zero-hardcode invariant: clean workspace boots with 0 sectors and 0 docs
     const metrics = (await (await fetch(`${studio.url}/v1/metrics`)).json()) as {

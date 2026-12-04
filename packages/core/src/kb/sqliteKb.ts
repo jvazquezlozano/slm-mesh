@@ -481,6 +481,43 @@ export class SqliteHybridKb {
     };
   }
 
+  inventory(): {
+    namespaces: string[];
+    documents: Array<{ source: string; chunkCount: number; headings: string[]; updatedAt: string }>;
+  } {
+    const docRows = this.db
+      .prepare(
+        `SELECT d.id, d.source, d.updated_at, COUNT(c.id) AS chunk_count
+         FROM documents d
+         LEFT JOIN chunks c ON c.doc_id = d.id
+         GROUP BY d.id
+         ORDER BY d.source ASC`,
+      )
+      .all() as Array<{ id: number; source: string; updated_at: string; chunk_count: number }>;
+
+    const headingStmt = this.db.prepare(
+      'SELECT DISTINCT heading FROM chunks WHERE doc_id = ? LIMIT 6',
+    );
+    const nsSet = new Set<string>();
+    const documents = docRows.map((d) => {
+      const slash = d.source.indexOf('/');
+      if (slash > 0) nsSet.add(`${d.source.slice(0, slash + 1)}`);
+      const headings = (headingStmt.all(d.id) as Array<{ heading: string }>)
+        .map((h) => h.heading)
+        .filter(Boolean);
+      return {
+        source: d.source,
+        chunkCount: Number(d.chunk_count),
+        headings,
+        updatedAt: d.updated_at,
+      };
+    });
+    return {
+      namespaces: Array.from(nsSet).sort(),
+      documents,
+    };
+  }
+
   close(): void {
     this.db.close();
   }
