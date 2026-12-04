@@ -317,6 +317,7 @@ export class CognitiveLoadBalancer {
         messages,
         temperature: 0.3,
         maxTokens: 768,
+        loraPath: pack.loraPath,
       });
       const mdOutput = { markdown: mdRes.content };
       this.traceStore?.recordTrace({
@@ -357,6 +358,7 @@ export class CognitiveLoadBalancer {
       jsonSchema: pack.outputSchema,
       temperature: 0.1,
       maxTokens: 384,
+      loraPath: pack.loraPath,
     });
 
     const parsed1 = parseJsonSafe(tier1Res.content);

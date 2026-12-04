@@ -100,11 +100,11 @@ Guía técnica completa: [Español (`03-transferencia-conocimiento-y-edge.md`)](
 
 ---
 
-## Workbench Conversacional de Agentes Locales (`v0.3.0` · 0% Hardcode)
+## Workbench Conversacional y Sleep-Time LoRA (`v0.4.0` · 0% Hardcode)
 
-Levanta un workspace limpio persistente (`mesh.json` + `.slm-mesh/*.sqlite`) con **0 agentes** — arrastra carpetas o archivos directo a la **Base de Conocimientos** del sidebar (con barra de recursos `10%–100%` CPU), chatea en **Markdown puro** (con **preview HTML en `<iframe>` sandboxed**), o activa el modo **✨ Arquitecto** para que tu SLM local lea tu KB y servidores MCP y diseñe micro-agentes con contratos flexibles (`Markdown+HTML` o `JSON` estricto), botones de exportación condicional (`none` / `.md` / `.json` / `.csv` / `.html`), **foquitos en vivo Wake-on-Skill** (`HOT` / `WARM` / `COLD · 0 MB`), estado **MCP lazy** y barra de **Auto-Training**:
+Levanta un workspace limpio persistente (`mesh.json` + `.slm-mesh/*.sqlite`) con **0 agentes** — arrastra carpetas o archivos directo a la **Base de Conocimientos** del sidebar (con barra `10%–100%` CPU), chatea en **Markdown puro** (con **preview HTML en `<iframe>` sandboxed**), o describe lo que necesitas para que el **✨ Meta-Arquitecto** diseñe micro-agentes con contratos flexibles (`Markdown+HTML` o `JSON` estricto), exportación condicional (`none` / `.md` / `.json` / `.csv` / `.html`), **foquitos en vivo Wake-on-Skill** (`HOT` / `WARM` / `COLD · 0 MB`), **MCP lazy**, y **Sleep-Time LoRA Trainer estilo iPhone** (entrena por micro-chunks en ratos inactivos, pausa al instante si chateas en equipos de 8 GB, reanuda desde checkpoint SQLite, pasa A/B Gate y hace hot-swap nativo de adaptadores `.gguf` en `llama-server /lora-adapters`):
 
-![slm-mesh Workbench Conversacional de Agentes Locales v0.3.0](./docs/assets/studio-ui-preview.png)
+![slm-mesh Workbench Conversacional de Agentes Locales v0.4.0](./docs/assets/studio-ui-preview.png)
 
 ### Prueba de Fuego en Hardware Real (Apple M2 · 8 GB RAM Unificada · 0 Mocks)
 
@@ -136,7 +136,7 @@ node packages/cli/src/index.ts serve --workspace ./mi-workspace --headless
 # Genera el servicio endurecido de sistema operativo (Linux systemd o macOS launchd)
 node packages/cli/src/index.ts service-file --workspace ./mi-workspace
 
-# Suite completa de pruebas unitarias, protocolo, entrenamiento, workbench y seguridad (34/34 en verde)
+# Suite completa de pruebas unitarias, protocolo, entrenamiento Sleep-Time, workbench y seguridad (38/38 en verde)
 npm test
 ```
 

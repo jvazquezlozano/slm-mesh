@@ -197,6 +197,7 @@ export async function startProductionServer(
     reaperTimer = setInterval(() => {
       workspace.loadBalancer.lifecycle.sweep();
       workspace.mcpGateway.sweepIdleServers();
+      void workspace.sleepTrainer.tickIdleScheduler().catch(() => {});
       reaperSweeps++;
     }, sweepMs);
     reaperTimer.unref();
@@ -264,6 +265,7 @@ export async function startProductionServer(
             progressPct: Math.min(100, Math.round((neuralApproved / autoTrainThreshold) * 100)),
             readyForSleepTraining: neuralApproved >= autoTrainThreshold,
           },
+          sleepTraining: workspace.sleepTrainer.statusSummary(),
           firewall: {
             total: auditLog.length,
             blocked: auditLog.filter((a) => !a.allowed).length,
@@ -409,6 +411,7 @@ export async function startProductionServer(
 
       // Unified Chat-First Workbench endpoint (Pure Markdown Chat | Auto Meta-Architect | Auto-Routed Mesh)
       if (method === 'POST' && pathname === '/v1/chat') {
+        workspace.sleepTrainer.notifyChatActivity();
         const body = await readJsonBody(req);
         const text = typeof body.text === 'string' ? body.text : '';
         if (!text.trim()) {
@@ -482,6 +485,7 @@ export async function startProductionServer(
 
       // Automatic Cognitive Load Balancer dispatch
       if (method === 'POST' && pathname === '/v1/dispatch') {
+        workspace.sleepTrainer.notifyChatActivity();
         const body = await readJsonBody(req);
         const text = typeof body.text === 'string' ? body.text : '';
         if (!text.trim()) {
@@ -514,6 +518,7 @@ export async function startProductionServer(
       }
 
       if (method === 'POST' && pathname === '/v1/chat/completions') {
+        workspace.sleepTrainer.notifyChatActivity();
         const body = await readJsonBody(req);
         const model = typeof body.model === 'string' ? body.model : 'slm-mesh/auto';
         const messages = Array.isArray(body.messages)
@@ -783,6 +788,78 @@ export async function startProductionServer(
       if (method === 'GET' && pathname === '/v1/audit') {
         sendJson(res, 200, { auditLog: workspace.mcpGateway.getAuditLog() });
         return;
+      }
+
+      // Sleep-Time Resumable LoRA Trainer API (`/v1/training/sleep*`)
+      if (method === 'GET' && pathname === '/v1/training/sleep') {
+        sendJson(res, 200, workspace.sleepTrainer.statusSummary());
+        return;
+      }
+
+      if (method === 'PUT' && pathname === '/v1/training/sleep/settings') {
+        const body = await readJsonBody(req);
+        const updated = workspace.sleepTrainer.updateSettings({
+          policy:
+            body.policy === 'sleep-time-sliced' ||
+            body.policy === 'background-throttled' ||
+            body.policy === 'manual'
+              ? body.policy
+              : undefined,
+          onlyOnAcPower: typeof body.onlyOnAcPower === 'boolean' ? body.onlyOnAcPower : undefined,
+          idleWaitSeconds: typeof body.idleWaitSeconds === 'number' ? body.idleWaitSeconds : undefined,
+          chunkSteps: typeof body.chunkSteps === 'number' ? body.chunkSteps : undefined,
+          totalSteps: typeof body.totalSteps === 'number' ? body.totalSteps : undefined,
+          backend:
+            body.backend === 'mlx-lm' || body.backend === 'unsloth-cuda' || body.backend === 'dry-run'
+              ? body.backend
+              : undefined,
+        });
+        sendJson(res, 200, updated);
+        return;
+      }
+
+      if (method === 'POST' && pathname === '/v1/training/sleep/jobs') {
+        const body = await readJsonBody(req);
+        const sectorId = typeof body.sectorId === 'string' ? body.sectorId.trim() : '';
+        const sector = workspace.getConfig().sectors.find((s) => s.id === sectorId);
+        if (!sector) {
+          sendJson(res, 404, { error: `Sector "${sectorId}" not found` });
+          return;
+        }
+        const job = workspace.sleepTrainer.enqueueJob({
+          sector,
+          baseModel:
+            typeof body.baseModel === 'string' && body.baseModel.trim()
+              ? body.baseModel.trim()
+              : workspace.getConfig().runtime.tier1.model,
+          backend:
+            body.backend === 'mlx-lm' || body.backend === 'unsloth-cuda' || body.backend === 'dry-run'
+              ? body.backend
+              : undefined,
+          totalSteps: typeof body.totalSteps === 'number' ? body.totalSteps : undefined,
+          chunkSteps: typeof body.chunkSteps === 'number' ? body.chunkSteps : undefined,
+        });
+        sendJson(res, 202, job);
+        return;
+      }
+
+      const sleepJobMatch = pathname.match(/^\/v1\/training\/sleep\/jobs\/([^/]+)\/(step|pause|resume)$/);
+      if (sleepJobMatch && method === 'POST') {
+        const jobId = decodeURIComponent(sleepJobMatch[1]);
+        const action = sleepJobMatch[2];
+        if (action === 'step') {
+          const updated = await workspace.sleepTrainer.runNextChunk(jobId);
+          sendJson(res, 200, updated);
+          return;
+        }
+        if (action === 'pause') {
+          sendJson(res, 200, workspace.sleepTrainer.pauseJob(jobId));
+          return;
+        }
+        if (action === 'resume') {
+          sendJson(res, 200, workspace.sleepTrainer.resumeJob(jobId));
+          return;
+        }
       }
 
       // In-House Training Lab API (`/v1/training/*`)

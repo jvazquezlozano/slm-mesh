@@ -573,7 +573,7 @@ async function cmdStudio(flags: Record<string, string | boolean>) {
   const port = typeof flags.port === 'string' ? Number(flags.port) : 4100;
   const host = typeof flags.host === 'string' ? flags.host : '127.0.0.1';
   const running = await startStudioServer({ workspaceDir, port, host });
-  console.log(`\n=== slm-mesh Studio v0.3.0 (Chat-First Local Agent Workbench) ===`);
+  console.log(`\n=== slm-mesh Studio v0.4.0 (Chat-First Workbench & Sleep-Time LoRA Trainer) ===`);
   console.log(`Workspace: ${running.workspace.rootDir}`);
   console.log(`URL:       ${running.url}`);
   console.log(`API:       ${running.url}/v1/chat/completions`);
@@ -606,7 +606,7 @@ async function cmdServe(flags: Record<string, string | boolean>) {
   });
 
   const activeT1 = running.workspace.getConfig().runtime.tier1;
-  console.log(`\n=== slm-mesh serve v0.3.0 (Production API, Chat Workbench & OpenAI Facade) ===`);
+  console.log(`\n=== slm-mesh serve v0.4.0 (Production API, Chat Workbench & Sleep-Time LoRA) ===`);
   console.log(`Workspace:   ${running.workspace.rootDir}`);
   console.log(`URL:         ${running.url}`);
   console.log(`Runtime:     ${activeT1.mode} · ${activeT1.model}${activeT1.baseUrl ? ` (${activeT1.baseUrl})` : ''}`);
@@ -675,7 +675,7 @@ if (cmd === 'doctor') {
 } else if (cmd === 'export-lora') {
   await cmdExportLora(flags);
 } else {
-  console.log(`slm-mesh v0.3.0 — Local Sovereign Micro-Agent Workbench & Hybrid KB Framework
+  console.log(`slm-mesh v0.4.0 — Local Sovereign Micro-Agent Workbench, Hybrid KB & Sleep-Time LoRA Framework
 
 Commands:
   slm-mesh init [dir] [--template blank|marketing|support|devops]  Initialize zero-hardcode persistent workspace

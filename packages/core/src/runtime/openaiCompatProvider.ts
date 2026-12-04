@@ -1,3 +1,4 @@
+import path from 'node:path';
 import type { InferenceProvider, InferenceRequest, InferenceResult, StreamChunk } from './types.ts';
 import { buildTelemetry, estimateMessagesTokens, estimateTokens } from './telemetry.ts';
 
@@ -67,8 +68,53 @@ export class OpenAICompatProvider implements InferenceProvider {
     return h;
   }
 
+  /**
+   * Native `llama-server` LoRA hot-swap (`/lora-adapters`):
+   * Activates ONLY the requested sector's LoRA (`scale > 0`) and zeroes sibling adapters (`scale = 0`).
+   * Silently degrades on servers that do not expose `/lora-adapters` (e.g. Ollama / vLLM).
+   */
+  async syncLoraAdapter(loraPath?: string, loraScale = 1.0): Promise<string | undefined> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    try {
+      const listResp = await fetch(`${this.baseUrl}/lora-adapters`, {
+        headers: this.headers(),
+        signal: controller.signal,
+      });
+      if (!listResp.ok) return undefined;
+      const adapters = (await listResp.json()) as Array<{ id: number; path: string; scale?: number }>;
+      if (!Array.isArray(adapters) || adapters.length === 0) return undefined;
+
+      const wantedBase = loraPath ? path.basename(loraPath).toLowerCase() : null;
+      let matchedAdapter: { id: number; path: string } | undefined;
+
+      const updates = adapters.map((a) => {
+        const isMatch =
+          Boolean(loraPath) &&
+          (a.path === loraPath || path.basename(a.path).toLowerCase() === wantedBase);
+        if (isMatch) matchedAdapter = a;
+        return { id: a.id, scale: isMatch ? loraScale : 0 };
+      });
+
+      const postResp = await fetch(`${this.baseUrl}/lora-adapters`, {
+        method: 'POST',
+        headers: this.headers(),
+        body: JSON.stringify(updates),
+        signal: controller.signal,
+      });
+      if (!postResp.ok) return undefined;
+      return matchedAdapter ? path.basename(matchedAdapter.path) : undefined;
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   async *stream(req: InferenceRequest): AsyncGenerator<StreamChunk, InferenceResult, void> {
     const t0 = performance.now();
+    const loraApplied =
+      req.loraPath !== undefined ? await this.syncLoraAdapter(req.loraPath, req.loraScale ?? 1.0) : undefined;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), req.timeoutMs ?? this.defaultTimeoutMs);
 
@@ -132,18 +178,20 @@ export class OpenAICompatProvider implements InferenceProvider {
       }
 
       const totalMs = Math.max(1, performance.now() - t0);
+      const telemetry = buildTelemetry({
+        provider: this.name,
+        model: this.model,
+        ttftMs: ttftMs || totalMs,
+        totalMs,
+        promptTokensEst: reportedPromptTokens ?? estimateMessagesTokens(req.messages),
+        completionTokensEst: reportedCompletionTokens ?? estimateTokens(content),
+        grammarConstrained: Boolean(req.jsonSchema),
+        assumedLocalWatts: this.assumedLocalWatts,
+      });
+      if (loraApplied) telemetry.loraApplied = loraApplied;
       const result: InferenceResult = {
         content,
-        telemetry: buildTelemetry({
-          provider: this.name,
-          model: this.model,
-          ttftMs: ttftMs || totalMs,
-          totalMs,
-          promptTokensEst: reportedPromptTokens ?? estimateMessagesTokens(req.messages),
-          completionTokensEst: reportedCompletionTokens ?? estimateTokens(content),
-          grammarConstrained: Boolean(req.jsonSchema),
-          assumedLocalWatts: this.assumedLocalWatts,
-        }),
+        telemetry,
       };
       yield { delta: '', done: true, result };
       return result;

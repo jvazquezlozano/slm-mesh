@@ -16,7 +16,7 @@ export function renderStudioHtml(): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>slm-mesh Studio v0.3.0 — Local Sovereign Agent Workbench</title>
+  <title>slm-mesh Studio v0.4.0 — Local Sovereign Agent Workbench</title>
   <style>
     :root {
       --bg: #090b10;
@@ -435,7 +435,7 @@ export function renderStudioHtml(): string {
         <div class="brand">
           <span class="brand-dot" id="globalLed"></span>
           <div style="min-width:0">
-            <div class="brand-title">slm-mesh <span class="ver-pill">v0.3</span></div>
+            <div class="brand-title">slm-mesh <span class="ver-pill">v0.4</span></div>
             <div class="brand-ws" id="wsName">loading...</div>
           </div>
         </div>
@@ -854,6 +854,7 @@ export function renderStudioHtml(): string {
               '<div class="agent-role">' + esc(sec.role) + '</div>' +
               '<div class="agent-powers">' +
                 '<span class="mini-tag ' + mode + '">' + (mode === 'markdown' ? 'MD+HTML' : 'JSON') + '</span>' +
+                (sec.loraPath ? '<span class="mini-tag exp">⚡ LoRA</span>' : '') +
                 (exp ? '<span class="mini-tag exp">⬇ ' + esc(exp.toUpperCase()) + '</span>' : '') +
                 (sec.kbSourcePrefix ? '<span class="mini-tag">📂 ' + esc(sec.kbSourcePrefix) + '</span>' : '') +
                 (toolsN > 0 ? '<span class="mini-tag mcp">🔧 ' + toolsN + ' MCP</span>' : '') +
@@ -932,8 +933,22 @@ export function renderStudioHtml(): string {
       document.getElementById('stSave').textContent = savePct + '%';
 
       const at = m.autoTraining || { approvedNeuralTraces: 0, threshold: 30, progressPct: 0 };
-      document.getElementById('trainCount').textContent = at.approvedNeuralTraces + '/' + at.threshold + ' trazas';
-      document.getElementById('trainBar').style.width = at.progressPct + '%';
+      const stJob = m.sleepTraining?.activeJob;
+      if (stJob) {
+        const pct = stJob.totalSteps > 0 ? Math.round((stJob.completedSteps / stJob.totalSteps) * 100) : 0;
+        const stTag =
+          stJob.status === 'running_chunk'
+            ? 'Entrenando'
+            : stJob.status === 'paused_for_chat'
+              ? 'Pausado por chat'
+              : 'Sleep-Time';
+        document.getElementById('trainCount').textContent =
+          stTag + ' · ' + stJob.completedSteps + '/' + stJob.totalSteps;
+        document.getElementById('trainBar').style.width = pct + '%';
+      } else {
+        document.getElementById('trainCount').textContent = at.approvedNeuralTraces + '/' + at.threshold + ' trazas';
+        document.getElementById('trainBar').style.width = at.progressPct + '%';
+      }
     }
 
     /* ---------------- FOLDER / FILES PICKER + DRAG & DROP ---------------- */
@@ -1360,35 +1375,81 @@ export function renderStudioHtml(): string {
             '</div>' +
           '</div>';
       } else if (state.drawerTab === 'training') {
-        const tr = await api('/v1/training/traces?limit=25');
+        const [tr, sleep] = await Promise.all([
+          api('/v1/training/traces?limit=25'),
+          api('/v1/training/sleep'),
+        ]);
         const at = state.metrics?.autoTraining || { approvedNeuralTraces: 0, threshold: 30, progressPct: 0 };
+        const hw = sleep.hardware || {};
+        const cfg = sleep.settings || {};
+        const sJobs = sleep.jobs || [];
         const sectors = ws.sectors || [];
         body.innerHTML =
           '<div class="panel-card">' +
-            '<h3>Auto-Curación & Sleep-Time Training</h3>' +
-            '<div style="font-size:12px;color:var(--muted);margin-bottom:8px">' +
-              'Las trazas aprobadas se acumulan sin consumir RAM extra. Al llegar al umbral (o cuando tú decidas), genera el bundle reproducible para tu <strong>RTX 3090 (Unsloth)</strong> o <strong>Mac (MLX)</strong>.' +
+            '<h3>Sleep-Time LoRA Trainer (Estilo iPhone)</h3>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;padding:7px 9px;border-radius:7px;background:#0d121d;border:1px solid var(--border)">' +
+              '<strong>' + esc(hw.totalRamGb || '?') + ' GB RAM</strong> · ' + (hw.onAcPower ? '⚡ Enchufada (AC)' : '🔋 En batería') + '<br/>' +
+              esc(hw.ramBudgetNote || '') +
             '</div>' +
-            '<div class="train-mini-top"><span>Dataset listo</span><span>' + at.approvedNeuralTraces + ' / ' + at.threshold + ' trazas</span></div>' +
-            '<div class="bar-track" style="margin-bottom:10px"><div class="bar-fill" style="width:' + at.progressPct + '%"></div></div>' +
-            '<div class="field"><label>Sector a entrenar</label><select id="trSector">' +
-              sectors.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.id) + '</option>').join('') +
+            '<div class="field"><label>Política de recursos</label><select id="slPolicy">' +
+              '<option value="sleep-time-sliced"' + (cfg.policy === 'sleep-time-sliced' ? ' selected' : '') + '>Solo en inactividad (8 GB safe · pausa si chateas)</option>' +
+              '<option value="background-throttled"' + (cfg.policy === 'background-throttled' ? ' selected' : '') + '>Segundo plano suave (16+ GB · nice -n 19)</option>' +
+              '<option value="manual"' + (cfg.policy === 'manual' ? ' selected' : '') + '>Manual (solo micro-chunks al dar clic)</option>' +
             '</select></div>' +
-            '<div class="field"><label>Backend destino</label><select id="trBackend">' +
-              '<option value="unsloth-cuda">unsloth-cuda (RTX 3090 / CUDA)</option>' +
-              '<option value="mlx-lm">mlx-lm (Apple Silicon)</option>' +
-              '<option value="openvino-int4">openvino-int4 (Intel Edge)</option>' +
-              '<option value="onnx-mnr-embedder">onnx-mnr-embedder (Fine-tune KB)</option>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+              '<div class="field"><label>Pasos / chunk</label><input id="slChunk" type="number" value="' + esc(cfg.chunkSteps ?? 15) + '" /></div>' +
+              '<div class="field"><label>Total pasos</label><input id="slTotal" type="number" value="' + esc(cfg.totalSteps ?? 120) + '" /></div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;font-size:12px">' +
+              '<label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input id="slAc" type="checkbox"' + (cfg.onlyOnAcPower ? ' checked' : '') + ' /> Solo cuando esté enchufada (AC)</label>' +
+              '<button class="act-btn" onclick="saveSleepSettings()">Guardar</button>' +
+            '</div>' +
+            '<div class="field"><label>Sector a entrenar</label><select id="trSector">' +
+              sectors.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.id) + (s.loraPath ? ' (⚡ LoRA)' : '') + '</option>').join('') +
+            '</select></div>' +
+            '<div class="field"><label>Backend de entrenamiento</label><select id="trBackend">' +
+              '<option value="dry-run"' + (cfg.backend === 'dry-run' ? ' selected' : '') + '>dry-run (simulador checkpoints + A/B Gate)</option>' +
+              '<option value="mlx-lm"' + (cfg.backend === 'mlx-lm' ? ' selected' : '') + '>mlx-lm (Apple Silicon M1/M2/M3/M4)</option>' +
+              '<option value="unsloth-cuda"' + (cfg.backend === 'unsloth-cuda' ? ' selected' : '') + '>unsloth-cuda (RTX 3090 / 5070 Ti CUDA)</option>' +
             '</select></div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-              '<button class="btn-purple" onclick="generateBundle()">Generar Bundle Offline</button>' +
-              '<button class="act-btn" onclick="checkGraduations()">🎓 Detectar Tier 0.5</button>' +
+              '<button class="btn-purple" onclick="enqueueSleepJob()">🧬 Encolar Sleep-Time LoRA</button>' +
+              '<button class="act-btn" onclick="generateBundle()">📦 Exportar Bundle</button>' +
+              '<button class="act-btn" onclick="checkGraduations()">🎓 Tier 0.5</button>' +
             '</div>' +
             '<div id="bundleOut" style="margin-top:8px;font-family:var(--mono);font-size:11px;color:var(--green)"></div>' +
           '</div>' +
+          (sJobs.length > 0
+            ? '<div class="panel-card"><h3>Jobs Resumibles (' + sJobs.length + ')</h3>' +
+              sJobs.slice(0, 5).map((j) => {
+                const pct = j.totalSteps > 0 ? Math.round((j.completedSteps / j.totalSteps) * 100) : 0;
+                const done = j.status.startsWith('completed');
+                return (
+                  '<div class="trace-row">' +
+                    '<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px">' +
+                      '<strong>' + esc(j.sectorId) + ' · ' + esc(j.backend) + '</strong>' +
+                      '<span style="color:' + (j.status === 'completed_promoted' ? 'var(--green)' : j.status === 'paused_for_chat' ? 'var(--amber)' : 'var(--accent)') + '">' + esc(j.status) + '</span>' +
+                    '</div>' +
+                    '<div class="bar-track" style="margin:5px 0"><div class="bar-fill" style="width:' + pct + '%"></div></div>' +
+                    '<div style="font-family:var(--mono);font-size:10.5px;color:var(--muted);margin-bottom:5px">' +
+                      j.completedSteps + '/' + j.totalSteps + ' pasos' +
+                      (j.lastLoss !== null ? ' · loss=' + j.lastLoss : '') +
+                      (j.preemptionsByChat > 0 ? ' · pausado x' + j.preemptionsByChat + ' por chat' : '') +
+                    '</div>' +
+                    '<div style="font-size:11px;color:var(--subtle);margin-bottom:5px">' + esc(j.lastMessage) + '</div>' +
+                    (!done
+                      ? '<button class="act-btn export" onclick="stepSleepJob(\\'' + esc(j.jobId) + '\\')">⚡ +1 Micro-Chunk</button> ' +
+                        '<button class="act-btn" onclick="pauseSleepJob(\\'' + esc(j.jobId) + '\\')">⏸ Pausar</button> ' +
+                        '<button class="act-btn" onclick="resumeSleepJob(\\'' + esc(j.jobId) + '\\')">▶ Reanudar</button>'
+                      : '') +
+                  '</div>'
+                );
+              }).join('') +
+            '</div>'
+            : '') +
           '<div class="panel-card">' +
-            '<h3>Cola HITL (' + (tr.traces?.length || 0) + ' trazas recientes)</h3>' +
-            (tr.traces || []).slice(0, 10).map((row) =>
+            '<h3>Cola HITL (' + at.approvedNeuralTraces + '/' + at.threshold + ' aprobadas)</h3>' +
+            (tr.traces || []).slice(0, 8).map((row) =>
               '<div class="trace-row">' +
                 '<div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px">' +
                   '<strong>' + esc(row.sectorId) + ' · T' + row.tier + '</strong>' +
@@ -1490,9 +1551,61 @@ export function renderStudioHtml(): string {
       await refreshAll();
     };
 
+    window.saveSleepSettings = async () => {
+      await api('/v1/training/sleep/settings', {
+        method: 'PUT',
+        body: JSON.stringify({
+          policy: document.getElementById('slPolicy')?.value,
+          chunkSteps: Number(document.getElementById('slChunk')?.value || 15),
+          totalSteps: Number(document.getElementById('slTotal')?.value || 120),
+          onlyOnAcPower: Boolean(document.getElementById('slAc')?.checked),
+          backend: document.getElementById('trBackend')?.value,
+        }),
+      });
+      await refreshAll();
+      toast('Política Sleep-Time guardada');
+    };
+
+    window.enqueueSleepJob = async () => {
+      const sectorId = document.getElementById('trSector')?.value;
+      if (!sectorId) { toast('Crea al menos 1 agente primero'); return; }
+      const backend = document.getElementById('trBackend')?.value || 'dry-run';
+      const chunkSteps = Number(document.getElementById('slChunk')?.value || 15);
+      const totalSteps = Number(document.getElementById('slTotal')?.value || 120);
+      await api('/v1/training/sleep/jobs', {
+        method: 'POST',
+        body: JSON.stringify({ sectorId, backend, chunkSteps, totalSteps }),
+      });
+      await refreshAll();
+      toast('Job Sleep-Time encolado para ' + sectorId);
+    };
+
+    window.stepSleepJob = async (jobId) => {
+      toast('Ejecutando micro-chunk...');
+      const res = await api('/v1/training/sleep/jobs/' + encodeURIComponent(jobId) + '/step', {
+        method: 'POST',
+        body: '{}',
+      });
+      await refreshAll();
+      toast(res.lastMessage || 'Micro-chunk completado');
+    };
+
+    window.pauseSleepJob = async (jobId) => {
+      await api('/v1/training/sleep/jobs/' + encodeURIComponent(jobId) + '/pause', { method: 'POST', body: '{}' });
+      await refreshAll();
+      toast('Job pausado en checkpoint');
+    };
+
+    window.resumeSleepJob = async (jobId) => {
+      await api('/v1/training/sleep/jobs/' + encodeURIComponent(jobId) + '/resume', { method: 'POST', body: '{}' });
+      await refreshAll();
+      toast('Job reanudado');
+    };
+
     window.generateBundle = async () => {
       const sectorId = document.getElementById('trSector')?.value;
-      const targetBackend = document.getElementById('trBackend')?.value;
+      const rawBackend = document.getElementById('trBackend')?.value || 'mlx-lm';
+      const targetBackend = rawBackend === 'dry-run' ? 'mlx-lm' : rawBackend;
       if (!sectorId) { toast('Crea un sector primero'); return; }
       const res = await api('/v1/training/sectors/' + encodeURIComponent(sectorId) + '/bundle', {
         method: 'POST',

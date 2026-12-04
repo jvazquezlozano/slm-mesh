@@ -21,6 +21,9 @@ export interface InferenceRequest {
   jsonSchema?: JsonSchemaDefinition;
   /** Optional Colibri / reasoning-model control */
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
+  /** Optional local LoRA adapter (.gguf) to hot-swap on llama-server via /lora-adapters */
+  loraPath?: string;
+  loraScale?: number;
   timeoutMs?: number;
 }
 
@@ -46,6 +49,7 @@ export interface InferenceTelemetry {
   completionTokensEst: number;
   tokensPerSec: number;
   grammarConstrained: boolean;
+  loraApplied?: string;
   greenCompute: GreenComputeEstimate;
 }
 

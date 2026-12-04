@@ -100,11 +100,11 @@ Full deep-dive: [Knowledge Transfer, Advanced Case & Edge Guide (`en`)](./docs/a
 
 ---
 
-## Chat-First Local Agent Workbench (`v0.3.0` · Zero Hardcode)
+## Chat-First Local Agent Workbench & Sleep-Time LoRA (`v0.4.0` · Zero Hardcode)
 
-Boot a clean persistent workspace (`mesh.json` + `.slm-mesh/*.sqlite`) with **0 agents** — drop folders/files directly into the sidebar **Knowledge Base** (with a live `10%–100%` CPU slider), chat in **pure Markdown** (with **sandboxed `<iframe>` HTML Artifact previews**), or switch to **✨ Architect Mode** so your local SLM reads your KB & MCP servers and designs specialized micro-agents with per-agent input/output modes (`Markdown+HTML` or strict `JSON`), conditional export buttons (`none` / `.md` / `.json` / `.csv` / `.html`), live **Wake-on-Skill LEDs** (`HOT` / `WARM` / `COLD · 0 MB`), **MCP lazy status**, and **Sleep-Time Auto-Training** progress:
+Boot a clean persistent workspace (`mesh.json` + `.slm-mesh/*.sqlite`) with **0 agents** — drop folders/files directly into the sidebar **Knowledge Base** (with a live `10%–100%` CPU slider), chat in **pure Markdown** (with **sandboxed `<iframe>` HTML Artifact previews**), or describe what you need so the **✨ Meta-Architect** designs specialized micro-agents with per-agent I/O modes (`Markdown+HTML` or strict `JSON`), conditional export buttons (`none` / `.md` / `.json` / `.csv` / `.html`), live **Wake-on-Skill LEDs** (`HOT` / `WARM` / `COLD · 0 MB`), **MCP lazy status**, and **iPhone-style Sleep-Time Resumable LoRA Training** (auto-preempts on chat on 8 GB laptops, resumes from SQLite checkpoints when idle/plugged in, runs A/B gate, and hot-swaps promoted `.gguf` LoRA adapters natively on `llama-server /lora-adapters`):
 
-![slm-mesh Chat-First Local Agent Workbench v0.3.0](./docs/assets/studio-ui-preview.png)
+![slm-mesh Chat-First Local Agent Workbench v0.4.0](./docs/assets/studio-ui-preview.png)
 
 ### Verified Real-Hardware Proof of Fire (Apple M2 · 8 GB Unified Memory · 0 Mocks)
 
@@ -136,7 +136,7 @@ node packages/cli/src/index.ts serve --workspace ./my-workspace --headless
 # Generate a hardened Linux systemd or macOS launchd daemon file
 node packages/cli/src/index.ts service-file --workspace ./my-workspace
 
-# Run full unit, protocol, training, workbench, and security test suite (34/34 passing)
+# Run full unit, protocol, training, sleep-time LoRA, workbench, and security test suite (38/38 passing)
 npm test
 ```
 

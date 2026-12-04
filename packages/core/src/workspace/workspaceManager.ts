@@ -27,7 +27,7 @@ import {
   LazyStdioMcpClient,
   StreamableHttpMcpClient,
 } from '../mcp/index.ts';
-import { InHouseTrainingLab } from '../training/index.ts';
+import { InHouseTrainingLab, SleepTimeTrainer } from '../training/index.ts';
 import type {
   KbWorkspaceConfig,
   McpServerConfigEntry,
@@ -179,6 +179,7 @@ export class WorkspaceManager {
   ingestionQueue: AsyncIngestionQueue;
   traceStore: SqliteTraceStore;
   trainingLab: InHouseTrainingLab;
+  sleepTrainer: SleepTimeTrainer;
   loadBalancer: CognitiveLoadBalancer;
   mcpGateway: GuardedMcpGateway;
 
@@ -211,6 +212,17 @@ export class WorkspaceManager {
       trainingRootDir: path.join(this.stateDir, 'training'),
       traceStore: this.traceStore,
       kb: this.kb,
+    });
+    this.sleepTrainer = new SleepTimeTrainer({
+      checkpointDbPath: path.join(this.stateDir, 'sleep-training.sqlite'),
+      lorasDir: path.join(this.stateDir, 'loras'),
+      trainingLab: this.trainingLab,
+      onPromoteLora: (sectorId, loraPath) => {
+        const existing = this.config.sectors.find((s) => s.id === sectorId);
+        if (existing) {
+          this.upsertSector({ ...existing, loraPath });
+        }
+      },
     });
     this.mcpGateway = new GuardedMcpGateway();
     this.loadBalancer = this.createLoadBalancer();
@@ -440,6 +452,7 @@ export class WorkspaceManager {
 
   async close(): Promise<void> {
     await this.mcpGateway.closeAll();
+    this.sleepTrainer.close();
     this.ingestionQueue.close();
     this.kb.close();
     this.traceStore.close();

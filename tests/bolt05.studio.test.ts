@@ -16,10 +16,11 @@ test('Studio v0.2.0 serves air-gapped modular UI with strict security headers an
     assert.ok((res.headers.get('content-security-policy') ?? '').includes("default-src 'self'"));
 
     const html = await res.text();
-    assert.ok(html.includes('slm-mesh Studio v0.3.0'));
+    assert.ok(html.includes('slm-mesh Studio v0.4.0'));
     assert.ok(html.includes('BASE DE CONOCIMIENTOS'));
     assert.ok(html.includes('MCP SERVERS'));
     assert.ok(html.includes('Auto-Training'));
+    assert.ok(html.includes('Sleep-Time'));
     assert.ok(html.includes('webkitdirectory'));
     assert.ok(html.includes('sandbox="allow-scripts"'));
 
