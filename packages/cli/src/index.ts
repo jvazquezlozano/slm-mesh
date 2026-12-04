@@ -601,12 +601,15 @@ async function cmdServe(flags: Record<string, string | boolean>) {
     host,
     apiKey,
     autoResumeJobs: true,
+    autoConnectLocal: true,
     studioHtmlProvider: headless ? undefined : renderStudioHtml,
   });
 
+  const activeT1 = running.workspace.getConfig().runtime.tier1;
   console.log(`\n=== slm-mesh serve v0.3.0 (Production API, Chat Workbench & OpenAI Facade) ===`);
   console.log(`Workspace:   ${running.workspace.rootDir}`);
   console.log(`URL:         ${running.url}`);
+  console.log(`Runtime:     ${activeT1.mode} · ${activeT1.model}${activeT1.baseUrl ? ` (${activeT1.baseUrl})` : ''}`);
   console.log(`Mode:        ${headless ? 'Headless API only (/v1/*)' : 'API (/v1/*) + Studio UI (/studio)'}`);
   console.log(`OpenAI API:  ${running.url}/v1/chat/completions  (model: "slm-mesh/auto" or "slm-mesh/<sector>")`);
   console.log(`Auth:        ${apiKey ? 'Bearer / x-api-key REQUIRED' : 'Local loopback (set SLM_MESH_API_KEY for LAN)'}`);

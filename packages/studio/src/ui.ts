@@ -568,8 +568,15 @@ export function renderStudioHtml(): string {
       </div>
 
       <div class="composer-wrap">
+        <div id="mockBanner" style="display:none;max-width:820px;margin:0 auto 8px;padding:8px 12px;border-radius:9px;background:var(--amber-soft);border:1px solid rgba(245,158,11,0.45);font-size:12px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span>⚠️ Estás en modo <strong>mock</strong> (sin modelo conectado). Conecta tu <code>llama-server</code> / Ollama para respuestas reales:</span>
+          <div style="display:flex;gap:6px">
+            <button class="act-btn export" onclick="autoDetectLocal()">🔌 Conectar modelo local</button>
+            <button class="act-btn" onclick="openDrawer('runtime')">⚙ Runtime</button>
+          </div>
+        </div>
         <div class="composer">
-          <textarea id="chatInput" rows="2" placeholder="Escribe un mensaje en Markdown... (en modo ✨ Arquitecto describe qué equipo de agentes quieres crear)"></textarea>
+          <textarea id="chatInput" rows="2" placeholder="Escribe en lenguaje normal... (el asistente responde en Markdown + preview HTML)"></textarea>
           <div class="composer-bar">
             <span class="composer-hint" id="composerHint">Enter para enviar · Shift+Enter nueva línea · 100% local & air-gapped</span>
             <button class="btn-primary" id="sendBtn" onclick="sendChat()">Enviar ➤</button>
@@ -913,6 +920,8 @@ export function renderStudioHtml(): string {
       // Footer consumption & Auto-Training meter
       const t1 = ws.runtime.tier1;
       const isMock = t1.mode === 'mock';
+      const banner = document.getElementById('mockBanner');
+      if (banner) banner.style.display = isMock ? 'flex' : 'none';
       document.getElementById('modelLed').className = 'led ' + (isMock ? 'warm-sleep' : 'hot');
       document.getElementById('modelLabel').textContent = t1.model + (isMock ? ' (mock)' : ' (' + t1.mode + ')');
       document.getElementById('stRss').textContent = (m.rssMb || 0) + ' MB';
@@ -1037,8 +1046,8 @@ export function renderStudioHtml(): string {
       const ta = document.getElementById('chatInput');
       ta.placeholder =
         mode === 'architect'
-          ? 'Describe qué equipo de agentes quieres crear (formatos de entrada/salida, si exporta JSON/CSV/HTML, o qué MCP usa)...'
-          : 'Escribe tu mensaje en Markdown... (citará tu KB local y prenderá el foquito del agente correspondiente)';
+          ? 'Describe en lenguaje normal qué equipo de agentes quieres crear (formatos, exportación, MCP)...'
+          : 'Escribe en lenguaje normal... (el asistente responde en Markdown + HTML y prende el foquito del agente)';
     }
 
     function pinAgent(sectorId) {
@@ -1311,7 +1320,10 @@ export function renderStudioHtml(): string {
             '<div class="field"><label>Base URL (llama-server :8080 / Ollama :11434/v1)</label><input id="rtUrl" value="' + esc(t1.baseUrl || 'http://127.0.0.1:8080') + '" /></div>' +
             '<div class="field"><label>Modelo</label><input id="rtModel" value="' + esc(t1.model || '') + '" /></div>' +
             '<div class="field"><label>Watts asumidos (Apple M2 ≈ 18W)</label><input id="rtWatts" type="number" value="' + esc(t1.assumedLocalWatts ?? 18) + '" /></div>' +
-            '<button class="btn-primary" onclick="saveRuntime()">Guardar Runtime</button>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+              '<button class="btn-primary" onclick="saveRuntime()">Guardar Runtime</button>' +
+              '<button class="act-btn export" onclick="autoDetectLocal()">🔌 Autodetectar :8080 / Ollama</button>' +
+            '</div>' +
           '</div>' +
           '<div class="panel-card">' +
             '<h3>Plantillas Opcionales (externas)</h3>' +
@@ -1416,6 +1428,16 @@ export function renderStudioHtml(): string {
           '</div>';
       }
     }
+
+    window.autoDetectLocal = async () => {
+      try {
+        const res = await api('/v1/runtime/autodetect', { method: 'POST', body: '{}' });
+        await refreshAll();
+        toast('Conectado a ' + res.detected.name + ' (' + res.detected.model + ')');
+      } catch (err) {
+        toast('No detecté servidor local en :8080 / :8000 / :11434');
+      }
+    };
 
     window.saveRuntime = async () => {
       const next = structuredClone(state.workspace.runtime);

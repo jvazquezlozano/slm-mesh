@@ -22,8 +22,47 @@ export interface ProductionServerOptions {
   ttlSweepIntervalMs?: number;
   /** Automatically resume any interrupted SQLite-checkpointed ingestion jobs on boot (default true). */
   autoResumeJobs?: boolean;
+  /** When true and tier1 is still in `mock` mode, auto-connect to a running local llama-server/colibri/Ollama. */
+  autoConnectLocal?: boolean;
   /** Optional handler for serving the Studio UI at `/` or `/studio`. */
   studioHtmlProvider?: () => string;
+}
+
+const LOCAL_SERVER_CANDIDATES = [
+  { name: 'llama-server', baseUrl: 'http://127.0.0.1:8080', watts: 18 },
+  { name: 'JustVugg/colibri', baseUrl: 'http://127.0.0.1:8000', watts: 18 },
+  { name: 'Ollama', baseUrl: 'http://127.0.0.1:11434', watts: 20 },
+];
+
+async function detectRunningLocalServer(): Promise<{
+  name: string;
+  baseUrl: string;
+  model: string;
+  watts: number;
+} | null> {
+  for (const cand of LOCAL_SERVER_CANDIDATES) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 900);
+    try {
+      const resp = await fetch(`${cand.baseUrl}/v1/models`, { signal: controller.signal });
+      if (!resp.ok) continue;
+      const json = (await resp.json().catch(() => ({}))) as {
+        data?: Array<{ id?: string }>;
+        models?: Array<{ name?: string; model?: string }>;
+      };
+      const firstId =
+        json.data?.[0]?.id ??
+        json.models?.[0]?.name ??
+        json.models?.[0]?.model ??
+        'local-slm';
+      return { name: cand.name, baseUrl: cand.baseUrl, model: firstId, watts: cand.watts };
+    } catch {
+      // try next candidate
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
 }
 
 export interface RunningProductionServer {
@@ -130,6 +169,23 @@ export async function startProductionServer(
   const workspace = WorkspaceManager.open(options.workspaceDir);
   const doctor = await runDoctor();
 
+  if (options.autoConnectLocal && workspace.getConfig().runtime.tier1.mode === 'mock') {
+    const detected = await detectRunningLocalServer();
+    if (detected) {
+      const rt = workspace.getConfig().runtime;
+      workspace.updateRuntime({
+        ...rt,
+        tier1: {
+          ...rt.tier1,
+          mode: 'openai-compat',
+          baseUrl: detected.baseUrl,
+          model: detected.model,
+          assumedLocalWatts: detected.watts,
+        },
+      });
+    }
+  }
+
   if (options.autoResumeJobs !== false) {
     workspace.ingestionQueue.resumeIncompleteJobs();
   }
@@ -225,6 +281,29 @@ export async function startProductionServer(
         const body = await readJsonBody(req);
         const updated = workspace.updateRuntime(body as unknown as WorkspaceConfig['runtime']);
         sendJson(res, 200, redactWorkspaceConfig(updated));
+        return;
+      }
+      if (method === 'POST' && pathname === '/v1/runtime/autodetect') {
+        const detected = await detectRunningLocalServer();
+        if (!detected) {
+          sendJson(res, 404, {
+            connected: false,
+            error: 'No local OpenAI-compatible server detected on :8080 (llama-server), :8000 (colibri), or :11434 (Ollama)',
+          });
+          return;
+        }
+        const rt = workspace.getConfig().runtime;
+        const updated = workspace.updateRuntime({
+          ...rt,
+          tier1: {
+            ...rt.tier1,
+            mode: 'openai-compat',
+            baseUrl: detected.baseUrl,
+            model: detected.model,
+            assumedLocalWatts: detected.watts,
+          },
+        });
+        sendJson(res, 200, { connected: true, detected, workspace: redactWorkspaceConfig(updated) });
         return;
       }
       if (method === 'PUT' && pathname === '/v1/workspace/kb') {

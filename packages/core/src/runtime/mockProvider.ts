@@ -37,7 +37,11 @@ export class MockSlmProvider implements InferenceProvider {
       }
       return JSON.stringify(obj);
     }
-    return `[slm-mesh mock] Respuesta local acotada para: "${lastUser.slice(0, 120)}"`;
+    return (
+      `### ⚠️ Modo Mock activo (sin modelo local conectado)\n\n` +
+      `Recibí tu mensaje: *"${lastUser.slice(0, 140)}"*\n\n` +
+      `Para recibir respuestas reales en Markdown, haz clic en **🔌 Autodetectar servidor local** (o abre **Runtime** y elige \`openai-compat\` en \`http://127.0.0.1:8080\`).`
+    );
   }
 
   async *stream(req: InferenceRequest): AsyncGenerator<StreamChunk, InferenceResult, void> {
