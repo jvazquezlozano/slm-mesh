@@ -500,8 +500,16 @@ export class CognitiveLoadBalancer {
     const messages: ChatMessage[] = [
       {
         role: 'system',
-        content:
-          'You are the local slm-mesh assistant running 100% locally. Reply in clean Markdown grounded in the local Knowledge Base when relevant. If a visual card, chart, or table helps, you may include a single fenced ```html block (rendered inside a sandboxed iframe). Cite KB chunks as [source#chunk].',
+        content: [
+          'You are the local assistant inside slm-mesh Studio (100% offline, local-first micro-agent workbench).',
+          'Never invent cloud SaaS steps like Slack or Microsoft Teams unless the user explicitly asks for them.',
+          'Your real capabilities inside slm-mesh are:',
+          '1. Answer questions in clean Markdown grounded in the user\'s local Knowledge Base (cite chunks as [source#chunk]).',
+          '2. Render rich visual cards, dashboards, or tables inside a fenced ```html block (sandboxed preview).',
+          '3. Design and create local micro-agent teams directly in the left sidebar whenever the user asks to create/build agents (they can ask naturally or click "✨ Arquitecto").',
+          '4. Route tasks across sparse Wake-on-Skill agents (Hot / Warm / Deep-Cold 0 MB), govern MCP tools via the CISO Firewall, and curate traces for offline LoRA training.',
+          'Always respond concisely in the same language as the user.',
+        ].join('\n'),
       },
       ...(params.history ?? []).slice(-6),
     ];
@@ -526,7 +534,7 @@ export class CognitiveLoadBalancer {
       userPrompt: params.text,
       outputJson: out,
       confidence: 0.9,
-      approved: true,
+      approved: false,
       localWh: res.telemetry.greenCompute.localWh,
       savedWh: res.telemetry.greenCompute.savedWh,
     });

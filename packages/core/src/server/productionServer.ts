@@ -407,7 +407,7 @@ export async function startProductionServer(
         }
       }
 
-      // Unified Chat-First Workbench endpoint (Pure Markdown Chat | Meta-Architect | Auto-Routed Mesh)
+      // Unified Chat-First Workbench endpoint (Pure Markdown Chat | Auto Meta-Architect | Auto-Routed Mesh)
       if (method === 'POST' && pathname === '/v1/chat') {
         const body = await readJsonBody(req);
         const text = typeof body.text === 'string' ? body.text : '';
@@ -421,7 +421,15 @@ export async function startProductionServer(
           : [];
         const forceSectorId = typeof body.sectorId === 'string' && body.sectorId ? body.sectorId : undefined;
 
-        if (mode === 'architect') {
+        const normText = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const autoArchitectIntent =
+          mode === 'auto' &&
+          !forceSectorId &&
+          /\b(crea|crear|haz|hacer|arma|armar|disena|disenar|construye|construir|genera|generar|monta|montar|quiero|necesito|build|create|design|make)\b.{0,50}\b(agentes?|micro-?agentes?|sectores?|grupo\s+de\s+agentes?|equipo\s+de\s+agentes?|agents?|agent\s+team)\b/i.test(
+            normText,
+          );
+
+        if (mode === 'architect' || autoArchitectIntent) {
           const proposal = await workspace.proposeArchitecture(text);
           sendJson(res, 200, { kind: 'architect_proposal', proposal });
           return;

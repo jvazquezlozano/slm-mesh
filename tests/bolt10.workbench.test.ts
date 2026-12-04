@@ -84,14 +84,14 @@ test('Workbench v0.3.0 starts with 0 agents in Pure Markdown Chat, runs Meta-Arc
     assert.equal(pure.decision.responseMode, 'markdown');
     assert.ok(pure.decision.citations.includes('[marketing/guia-campanas.md#0]'));
 
-    // 3. Meta-Architect designs marketing team with mixed powers (Markdown+HTML, JSON export, Review no-export)
+    // 3. Auto mode detects natural-language agent creation intent WITHOUT requiring manual Architect toggle
     const propRes = (await (
       await fetch(`${studio.url}/v1/chat`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          mode: 'architect',
-          text: 'Crea un equipo de marketing: uno redacta briefs con reporte visual HTML, otro exporta JSON y otro revisa tono de marca sin exportar.',
+          mode: 'auto',
+          text: 'Crea un equipo de agentes de marketing: uno redacta briefs con reporte visual HTML, otro exporta JSON y otro revisa tono de marca sin exportar.',
         }),
       })
     ).json()) as {
@@ -149,7 +149,7 @@ test('Workbench v0.3.0 starts with 0 agents in Pure Markdown Chat, runs Meta-Arc
     assert.equal(woke?.state, 'hot');
     assert.equal(coldSibling?.state, 'deep-cold');
     assert.ok(Array.isArray(metrics.mcpStatuses));
-    assert.ok(metrics.autoTraining.approvedNeuralTraces >= 2);
+    assert.ok(metrics.autoTraining.approvedNeuralTraces >= 1);
     assert.equal(metrics.autoTraining.threshold, 30);
   } finally {
     await studio.close();

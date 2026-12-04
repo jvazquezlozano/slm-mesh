@@ -923,7 +923,8 @@ export function renderStudioHtml(): string {
       const banner = document.getElementById('mockBanner');
       if (banner) banner.style.display = isMock ? 'flex' : 'none';
       document.getElementById('modelLed').className = 'led ' + (isMock ? 'warm-sleep' : 'hot');
-      document.getElementById('modelLabel').textContent = t1.model + (isMock ? ' (mock)' : ' (' + t1.mode + ')');
+      const shortModel = String(t1.model || '').split(/[\\/]/).pop() || t1.model;
+      document.getElementById('modelLabel').textContent = shortModel + (isMock ? ' (mock)' : ' · local');
       document.getElementById('stRss').textContent = (m.rssMb || 0) + ' MB';
       document.getElementById('stWh').textContent = (m.energy?.totalLocalWh || 0).toFixed(3);
       const totalCloud = (m.energy?.totalLocalWh || 0) + (m.energy?.totalSavedWh || 0);
