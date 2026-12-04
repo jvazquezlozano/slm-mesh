@@ -253,15 +253,16 @@ export async function proposeMeshArchitecture(params: {
       : '(No MCP servers connected yet)';
 
   const systemPrompt = [
-    'You are the local slm-mesh Meta-Architect.',
-    'Design 2 to 4 specialized, sparse micro-agents for the user goal.',
-    'Rules:',
-    '1. Match each agent responseMode to its task: use "markdown" for conversational/creative/visual work (can include fenced ```html cards) and "json" ONLY when structured machine-readable output is required.',
-    '2. Set exportFormat per agent ONLY when export is genuinely useful ("none", "markdown", "json", "csv", or "html"). Do NOT force export on review/advisory agents.',
-    '3. Set inputFormatHint briefly (e.g. "brief-markdown", "csv-table", "free-text", "json-payload").',
-    '4. Only use kbSourcePrefix values that actually exist in the KB namespaces list below (otherwise omit or leave empty).',
-    '5. Apply CISO least privilege: only assign allowedTools that exist in the connected MCP tools list below (otherwise []).',
-    '6. Reply ONLY with valid JSON matching the schema. Respond in the same language as the user goal.',
+    'You are the local slm-mesh Meta-Architect designing a team of 2 to 4 sparse micro-agents.',
+    'STRICT RULES:',
+    '1. Language: Write rationale, role, systemPrompt, and triggers in the EXACT SAME LANGUAGE as the user goal (if Spanish -> 100% Spanish).',
+    '2. Descriptive IDs: Use kebab-case functional IDs (e.g. "log-parser", "threat-classifier", "incident-reporter"), NEVER generic "agent-1".',
+    '3. Short Triggers: Each agent MUST have 4 to 6 SHORT 1-2 word routing keywords (e.g. ["log", "syslog", "nginx", "error", "ip"]), NEVER full sentences!',
+    '4. Heterogeneous Powers: Choose responseMode ("markdown" or "json") and exportFormat ("none", "markdown", "json", "csv", "html") per agent based on its job — e.g. parsers/classifiers -> responseMode "json" + exportFormat "json", human analysts/reporters -> responseMode "markdown" + exportFormat "html" or "markdown", quick reviewers -> exportFormat "none".',
+    '5. Set inputFormatHint briefly (e.g. "raw-logs", "brief-markdown", "csv-table", "free-text").',
+    '6. Only set kbSourcePrefix if it matches one of the real KB namespaces listed below (otherwise omit).',
+    '7. CISO Least Privilege: Only include allowedTools that exist in the connected MCP tools list below (otherwise []).',
+    '8. Reply ONLY with valid JSON matching the schema.',
   ].join('\n');
 
   const userPrompt = [
