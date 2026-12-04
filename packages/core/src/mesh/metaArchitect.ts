@@ -70,6 +70,99 @@ function normalizeExport(raw: unknown, mode: AgentResponseMode): AgentExportForm
   return mode === 'json' ? 'json' : 'none';
 }
 
+const STOP_WORDS = new Set([
+  'para', 'como', 'esto', 'esta', 'unos', 'unas', 'quiero', 'necesito', 'pueda', 'puedan',
+  'hacer', 'crear', 'crea', 'agente', 'agentes', 'grupo', 'equipo', 'sobre', 'desde', 'donde',
+  'with', 'that', 'this', 'from', 'into', 'agent', 'agents', 'team', 'create', 'build', 'read',
+]);
+
+function extractDomainKeywords(text: string): string[] {
+  const tokens = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9_-]+/)
+    .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+  return Array.from(new Set(tokens)).slice(0, 6);
+}
+
+/**
+ * Small 3B models often emit 3-5 word stub prompts (e.g. "Read logs from Guarduty") inside GBNF JSON.
+ * This deterministic Prompt Compiler upgrades weak prompts into structured, auditable production prompts
+ * in the user's language, grounded in the agent's exact I/O contract, KB prefix, and MCP RBAC allowlist.
+ */
+function compileRichSystemPrompt(params: {
+  id: string;
+  role: string;
+  rawPrompt: string;
+  goal: string;
+  responseMode: AgentResponseMode;
+  inputFormatHint: string;
+  exportFormat: AgentExportFormat;
+  kbSourcePrefix?: string;
+  allowedTools: string[];
+}): string {
+  const cleanRaw = params.rawPrompt.trim();
+  if (cleanRaw.length >= 160 && cleanRaw.split(/\s+/).length >= 26) {
+    return cleanRaw;
+  }
+
+  const isSpanish = /\b(el|la|los|las|un|una|que|para|con|revis|leer|crear|quiero|necesito|equipo|grupo|ciber|soporte|campan|marketing)\b/i.test(
+    params.goal,
+  );
+
+  if (isSpanish) {
+    const outRule =
+      params.responseMode === 'json'
+        ? '- Formato de salida: responde ÚNICAMENTE con un objeto JSON válido conforme al esquema configurado (sin texto extra fuera del JSON).'
+        : '- Formato de salida: responde en Markdown claro con secciones (Resumen, Hallazgos clave, Acciones recomendadas). Cuando una tarjeta visual o tabla interactiva aporte valor, puedes incluir un bloque ```html.';
+    const kbRule = params.kbSourcePrefix
+      ? `- Conocimiento local: consulta y cita únicamente chunks de la carpeta "${params.kbSourcePrefix}" usando [archivo#chunk].`
+      : '- Conocimiento local: si recibes contexto de la Base de Conocimientos local, cítalo explícitamente como [archivo#chunk].';
+    const mcpRule =
+      params.allowedTools.length > 0
+        ? `- Herramientas MCP autorizadas (mínimo privilegio): ${params.allowedTools.join(', ')}.`
+        : '- Herramientas MCP: modo solo lectura/análisis (sin ejecución de herramientas externas).';
+    const expRule =
+      params.exportFormat !== 'none'
+        ? `- Exportación habilitada: estructura el resultado limpio para descarga directa en formato .${params.exportFormat}.`
+        : '- Exportación: no se requiere generar archivo descargable.';
+
+    return [
+      `Eres el micro-agente especializado "${params.id}".`,
+      `Objetivo principal: ${params.role}.`,
+      `Contexto de solicitud original: ${params.goal.trim()}`,
+      '',
+      'Reglas operativas estrictas:',
+      `- Entrada esperada: ${params.inputFormatHint}.`,
+      '- Fidelidad y cero alucinaciones: nunca inventes IPs, cifras, IDs, CVE, fechas ni citas que no aparezcan en la entrada o en la KB local. Si falta información, dilo explícitamente.',
+      outRule,
+      kbRule,
+      mcpRule,
+      expRule,
+    ].join('\n');
+  }
+
+  return [
+    `You are the specialized local micro-agent "${params.id}".`,
+    `Primary role: ${params.role}.`,
+    `Original workspace goal: ${params.goal.trim()}`,
+    '',
+    'Strict operating rules:',
+    `- Expected input format: ${params.inputFormatHint}.`,
+    '- Zero hallucination policy: never fabricate IPs, numbers, IDs, dates, or citations absent from the input or local KB. State clearly if data is missing.',
+    params.responseMode === 'json'
+      ? '- Output format: respond ONLY with strict schema-compliant JSON.'
+      : '- Output format: respond in structured Markdown (Summary, Key Findings, Next Actions). Optionally include a fenced ```html block for visual summary cards.',
+    params.kbSourcePrefix
+      ? `- Local KB scope: cite verified chunks from "${params.kbSourcePrefix}" as [source#chunk].`
+      : '- Local KB scope: cite any provided KB context as [source#chunk].',
+    params.allowedTools.length > 0
+      ? `- Authorized MCP tools (least privilege): ${params.allowedTools.join(', ')}.`
+      : '- MCP tools: read/analysis only (no external tool execution).',
+  ].join('\n');
+}
+
 function buildJsonSchemaFromFields(fields?: string[]): JsonSchema {
   const clean = (fields ?? []).map((f) => f.trim()).filter((f) => /^[a-z0-9_]+$/i.test(f));
   const finalFields = clean.length > 0 ? clean : ['summary', 'result', 'confidence'];
@@ -357,22 +450,43 @@ export async function proposeMeshArchitecture(params: {
       const rawTools = Array.isArray(raw.allowedTools) ? raw.allowedTools.map(String) : [];
       const allowedTools = rawTools.filter((t) => validTools.has(t));
 
-      const triggers = Array.isArray(raw.triggers)
-        ? raw.triggers.map((t) => String(t).trim()).filter(Boolean).slice(0, 8)
-        : [id];
+      const rawTriggers = Array.isArray(raw.triggers)
+        ? raw.triggers.map((t) => String(t).trim()).filter((t) => t && t.length <= 32).slice(0, 8)
+        : [];
+      const fallbackKw = extractDomainKeywords(`${params.goal} ${roleText}`);
+      const triggers =
+        rawTriggers.length >= 2 && !(rawTriggers.length === 1 && rawTriggers[0] === id)
+          ? rawTriggers
+          : Array.from(new Set([...rawTriggers, ...fallbackKw, id])).slice(0, 6);
 
       const jsonFields = Array.isArray(raw.jsonFields) ? raw.jsonFields.map(String) : undefined;
+      const inputFormatHint =
+        typeof raw.inputFormatHint === 'string' && raw.inputFormatHint.trim()
+          ? raw.inputFormatHint.trim().slice(0, 60)
+          : 'free-text';
+      const cleanRole =
+        roleText && roleText.toLowerCase() !== id.toLowerCase()
+          ? roleText.slice(0, 180)
+          : `Agente especializado para: ${params.goal.trim().slice(0, 140)}`;
+      const richPrompt = compileRichSystemPrompt({
+        id,
+        role: cleanRole,
+        rawPrompt: String(raw.systemPrompt ?? ''),
+        goal: params.goal,
+        responseMode,
+        inputFormatHint,
+        exportFormat,
+        kbSourcePrefix,
+        allowedTools,
+      });
 
       cleanSectors.push({
         id,
-        role: (roleText || `Specialized ${id} micro-agent`).slice(0, 180),
-        systemPrompt: String(raw.systemPrompt ?? `You are the ${id} micro-agent.`),
+        role: cleanRole,
+        systemPrompt: richPrompt,
         triggers: triggers.length > 0 ? triggers : [id],
         responseMode,
-        inputFormatHint:
-          typeof raw.inputFormatHint === 'string' && raw.inputFormatHint.trim()
-            ? raw.inputFormatHint.trim().slice(0, 60)
-            : 'free-text',
+        inputFormatHint,
         exportFormat,
         kbSourcePrefix,
         outputSchema:
@@ -384,8 +498,9 @@ export async function proposeMeshArchitecture(params: {
       });
     }
 
-    // If a tiny 3B model collapsed into duplicate clones (<2 distinct agents), use clean multi-agent blueprint
-    if (cleanSectors.length < 2) {
+    const askedSingle = /\b(un\s+agente|solo\s+un|single\s+agent|one\s+agent)\b/i.test(params.goal);
+    // If a tiny 3B model collapsed into duplicate clones (<2 distinct agents when user asked for a team), use clean blueprint
+    if (cleanSectors.length === 0 || (!askedSingle && cleanSectors.length < 2)) {
       return buildHeuristicProposal(params);
     }
 
